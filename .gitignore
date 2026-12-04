@@ -1,1 +1,10 @@
+# Rahasia dan data lokal: jangan pernah di-commit
 .env
+*.env
+pub.sql
+data/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.streamlit/secrets.toml

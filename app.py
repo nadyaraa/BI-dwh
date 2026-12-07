@@ -792,6 +792,9 @@ def fmt_compact(v):
 
 @st.cache_resource
 def get_engine():
+    for k in ("DB_USER", "DB_PASSWORD", "DB_NAME", "DB_HOST", "DB_PORT", "DB_SSLMODE"):
+        if k not in os.environ and k in st.secrets:
+            os.environ[k] = str(st.secrets[k])
     user = os.getenv("DB_USER", "postgres")
     password = os.getenv("DB_PASSWORD", "")
     dbname = os.getenv("DB_NAME", "hormuz_dwh")

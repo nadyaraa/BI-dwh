@@ -55,10 +55,12 @@ SEQ = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7
 
 YEAR_COLORS = {y: CAT[i] for i, y in enumerate([2019, 2020, 2021, 2022, 2023, 2024])}
 MONTHS_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
-UNIDENTIFIED = {"hidden", "hidden/private", "global port", "unknown", "n/a", "-", "nan", ""}
+UNIDENTIFIED = {"hidden", "hidden/private", "global port", "unknown", "n/a", "-", "nan", "", "tidak teridentifikasi", "tidak teridentifikasi (privat/global)"}
+UNID_LABEL = "Tidak teridentifikasi (Privat/Global)"
 
 
 PAGES = [
+    "  Beranda",
     "  Biaya & Risiko Transit",
     "  Paparan Aset & Tujuan",
     "  Aktivitas Pelabuhan",
@@ -66,10 +68,11 @@ PAGES = [
     "  Tata Kelola Data",
     "  Bantuan",
 ]
-HELP_IDX = 5          # indeks halaman Bantuan
-NAV_COLORS = [ORANGE, AQUA, YELLOW, MAGENTA, BLUE_LIGHT, "#cfd8e6"]
+HELP_IDX = 6          # indeks halaman Bantuan
+NAV_COLORS = ["#8fd3ff", ORANGE, AQUA, YELLOW, MAGENTA, BLUE_LIGHT, "#cfd8e6"]
 # Ikon garis 24x24 untuk mask CSS
 NAV_ICONS = [
+    "<path d='M3 11l9-8 9 8 M5 9.5V20h14V9.5 M10 20v-6h4v6'/>",
     "<path d='M12 3 L22 20 H2 Z M12 10 V14 M12 17 V17.6'/>",
     "<path d='M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z'/><circle cx='12' cy='10' r='2.5'/>",
     "<circle cx='12' cy='5' r='2'/><path d='M12 7v14M8 11h8M4 14a8 8 0 0 0 16 0'/>",
@@ -128,6 +131,34 @@ LOGO_SVG = """
   <path d="M7 42 q4.5 -4 9 0 t9 0 t9 0 t9 0" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
 </svg>
 """
+
+
+def _ship_svg(color=True, extra_class="", waves=True):
+    """Ilustrasi kapal kontainer datar. color=False -> siluet putih. waves=False -> tanpa ombak (ombak dibuat terpisah)."""
+    pal = ["#f47230", "#00b894", "#f2a600", "#257de0", "#ee7fac", "#0e3d7e"] if color else ["#ffffff"] * 6
+    hull, stripe, white = ("#0e3d7e", "#f47230", "#ffffff") if color else ("#ffffff",) * 3
+    parts = []
+    k = 0
+    for row, (x0, x1) in enumerate([(62, 250), (86, 226), (110, 202)]):
+        y = 102 - row * 20
+        x = x0
+        while x + 24 <= x1:
+            parts.append(f'<rect x="{x}" y="{y}" width="23" height="19" rx="2" fill="{pal[k % 6]}"/>')
+            k += 1
+            x += 24
+    bridge = (f'<rect x="262" y="84" width="40" height="38" fill="{white}"/><rect x="270" y="68" width="24" height="16" fill="{white}"/>'
+              f'<rect x="276" y="52" width="10" height="16" fill="{stripe}"/>'
+              + ("".join(f'<rect x="{xx}" y="73" width="5" height="5" fill="#8fbdf3"/>' for xx in (274, 282, 290)) if color else ""))
+    wv = ""
+    if waves:
+        wv = ('<path d="M0 150 q22 -13 45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 V190 H0z" fill="%s" opacity="%s"/>'
+              '<path d="M0 164 q22 -11 45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 V190 H0z" fill="%s" opacity="%s"/>'
+              % (("#1d6fb8", ".55", "#00b894", ".7") if color else ("#ffffff", ".5", "#ffffff", ".8")))
+    sun = '<circle cx="300" cy="34" r="22" fill="#ffb347"/>' if color else ""
+    vb = "0 0 360 190" if waves else "0 0 360 166"
+    return (f'<svg class="{extra_class}" viewBox="{vb}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustrasi kapal kontainer">'
+            f'{sun}<g class="shipbob"><path d="M40 122 H320 L298 156 H64 Z" fill="{hull}"/><path d="M46 132 H314 L310 138 H50 Z" fill="{stripe}"/>'
+            + "".join(parts) + bridge + "</g>" + wv + "</svg>")
 
 
 def html_block(markup):
@@ -201,11 +232,24 @@ div[data-testid="stVerticalBlockBorderWrapper"] {{ background: rgba(255,255,255,
 [data-testid="stSidebarUserContent"] {{ padding-bottom: 2.5rem; }}
 [data-testid="stSidebarContent"]::-webkit-scrollbar {{ width: 8px; }}
 [data-testid="stSidebarContent"]::-webkit-scrollbar-thumb {{ background: rgba(255,255,255,.28); border-radius: 8px; }}
-[data-testid="stSidebarHeader"] {{ position: absolute; top: 2.45rem; right: .6rem; z-index: 5; height: auto;
-                                  min-height: 0; padding: 0; margin: 0; width: auto; }}
+[data-testid="stSidebarHeader"] {{ position: absolute !important; top: 0 !important; right: .6rem !important; left: auto !important; z-index: 5;
+                                  height: 0 !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; width: auto !important; overflow: visible !important; }}
+[data-testid="stSidebar"] [data-testid="stElementContainer"] {{ margin-bottom: 0 !important; }}
 [data-testid="stSidebarUserContent"] {{ padding-top: 1.1rem !important; margin-top: 0; }}
-[data-testid="stSidebarCollapseButton"] {{ margin: 0; }}
-.brand {{ display: flex; align-items: center; gap: 12px; padding: 0 2.4rem 14px 0; min-height: 46px; }}
+/* Tombol << : pusatnya = pusat baris brand (padding atas isi 1.1rem + setengah tinggi brand 64px), tinggi kotak tombol tetap */
+/* Tombol << : HANYA pembungkusnya yang diposisikan (absolut). Sebelumnya selector yang sama juga mengenai <button> di dalam
+   pembungkus, sehingga offset top terhitung dua kali dan ikon turun dari tengah header. */
+[data-testid="stSidebarCollapseButton"] {{ position: absolute !important; right: .6rem !important; left: auto !important;
+    top: calc(1.1rem + 32px) !important; transform: translateY(-50%) !important; margin: 0 !important; z-index: 6;
+    display: flex !important; align-items: center; justify-content: center; height: 2.25rem !important; width: 2.25rem; padding: 0 !important; line-height: 1; }}
+[data-testid="stSidebarCollapseButton"] button {{ position: static !important; top: auto !important; right: auto !important; left: auto !important; transform: none !important;
+    margin: 0 !important; height: 2.25rem !important; width: 2.25rem; min-height: 0; padding: 0 !important; display: flex; align-items: center; justify-content: center; }}
+/* versi Streamlit tanpa pembungkus: tombol langsung anak header */
+[data-testid="stSidebarHeader"] > button[kind="headerNoPadding"] {{ position: absolute !important; right: .6rem !important; left: auto !important;
+    top: calc(1.1rem + 32px) !important; transform: translateY(-50%) !important; margin: 0 !important; height: 2.25rem !important; width: 2.25rem; padding: 0 !important; z-index: 6; }}
+/* brand harus elemen visual pertama di sidebar: sembunyikan elemen apa pun sebelum brand agar posisinya pasti */
+[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(~ [data-testid="stElementContainer"] .brand) {{ display: none !important; }}
+.brand {{ display: flex; align-items: center; gap: 12px; box-sizing: content-box; height: 64px; padding: 0 2.4rem 14px 0; min-height: 0; }}
 .brand .nm {{ font-size: 1.02rem; font-weight: 700; color: #ffffff !important; line-height: 1.2; }}
 .brand .sb {{ font-size: .74rem; color: #a9cdf6 !important; line-height: 1.3; margin-top: 2px; }}
 .sb-h {{ font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: #8fbdf3 !important;
@@ -220,6 +264,10 @@ div[data-testid="stVerticalBlockBorderWrapper"] {{ background: rgba(255,255,255,
 .hdr {{ position: relative; overflow: hidden; background: linear-gradient(115deg, #0e3d7e 0%, #0d5f94 52%, #00a98a 100%);
         border-radius: 20px; padding: 22px 28px 34px 28px; margin-bottom: 8px; box-shadow: 0 10px 28px rgba(14,61,126,.28);
         display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px; }}
+.hdr .hnote {{ grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.16); border-radius: 12px; padding: 8px 14px; color: #fff; font-size: .84rem; line-height: 1.45; position: relative; z-index: 1; }}
+.hdr .hn-i {{ flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; background: #fff; color: #0e3d7e; font-weight: 800; font-size: .75rem; display: inline-flex; align-items: center; justify-content: center; }}
+.hdr .deco {{ position: absolute; right: 190px; bottom: 6px; width: clamp(150px, 20vw, 250px); opacity: .22; pointer-events: none; z-index: 0; }}
+@media (max-width: 900px) {{ .hdr .deco {{ display: none; }} }}
 .hdr::after {{ content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; opacity: .22; pointer-events: none;
         background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 40' preserveAspectRatio='none'%3E%3Cpath d='M0 20 q30 -22 60 0 t60 0 t60 0 t60 0 V40 H0Z' fill='white'/%3E%3C/svg%3E") repeat-x bottom / 240px 46px; }}
 .hdr > * {{ position: relative; z-index: 1; }}
@@ -330,33 +378,17 @@ div[data-testid="stExpander"] summary p {{ font-weight: 800; color: {NAVY}; lett
 div[data-testid="stExpander"] summary p::before {{ content: ""; display: inline-block; width: 18px; height: 18px; margin-right: 9px;
         vertical-align: -3px; background: {NAVY}; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18l-7 8v6l-4 2v-8z'/%3E%3C/svg%3E") center / contain no-repeat;
         mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18l-7 8v6l-4 2v-8z'/%3E%3C/svg%3E") center / contain no-repeat; }}
-div[data-testid="stExpander"] [data-testid="stWidgetLabel"] p {{ font-size: .72rem; font-weight: 800; letter-spacing: .06em;
         text-transform: uppercase; color: {MUTED}; }}
-div[data-testid="stExpander"] [data-baseweb="select"] > div,
-div[data-testid="stExpander"] [data-testid="stDateInput"] [data-baseweb="input"],
-div[data-testid="stExpander"] [data-testid="stDateInput"] [data-baseweb="base-input"] {{ background: #eef4fc; border-radius: 12px;
         border: 1px solid transparent; transition: border-color .15s ease, box-shadow .15s ease; }}
-div[data-testid="stExpander"] [data-baseweb="select"] > div:hover,
-div[data-testid="stExpander"] [data-testid="stDateInput"] [data-baseweb="input"]:hover {{ border-color: {AQUA}; }}
-div[data-testid="stExpander"] [data-baseweb="select"] > div:focus-within,
-div[data-testid="stExpander"] [data-testid="stDateInput"] [data-baseweb="input"]:focus-within {{ border-color: {NAVY};
         box-shadow: 0 0 0 3px rgba(14,61,126,.12); }}
-div[data-testid="stExpander"] [data-baseweb="tag"] {{ background: {NAVY}; border-radius: 999px; }}
-div[data-testid="stExpander"] [data-baseweb="tag"] span {{ color: #ffffff; }}
-div[data-testid="stExpander"] [data-baseweb="tag"] svg {{ fill: #ffffff; }}
-div[data-testid="stExpander"] [role="radiogroup"] {{ gap: 6px; flex-wrap: nowrap; }}
-div[data-testid="stExpander"] [role="radiogroup"] label {{ background: #eef4fc; border-radius: 999px; padding: 4px 12px 4px 8px; white-space: nowrap;
         border: 1px solid transparent; margin-right: 0; }}
-div[data-testid="stExpander"] [role="radiogroup"] label:has(input:checked) {{ background: {NAVY}; }}
-div[data-testid="stExpander"] [role="radiogroup"] label:has(input:checked) p {{ color: #ffffff; font-weight: 700; }}
-div[data-testid="stExpander"] [data-testid="stSlider"] [role="slider"] {{ background: {AQUA}; box-shadow: 0 0 0 4px rgba(0,184,148,.18); }}
 [class*="st-key-reset_"] button {{ border-radius: 999px; border: 1px solid rgba(14,61,126,.25); background: #ffffff; color: {NAVY};
         font-weight: 700; padding: 4px 16px; min-height: 0; transition: background .15s ease, color .15s ease; }}
 [class*="st-key-reset_"] button:hover {{ background: {NAVY}; color: #ffffff; border-color: {NAVY}; }}
 [class*="st-key-reset_"] button:hover p {{ color: #ffffff; }}
 [class*="st-key-ffoot_"] [data-testid="stHorizontalBlock"] {{ gap: .6rem; justify-content: flex-start; align-items: center; }}
 [class*="st-key-ffoot_"] [data-testid="stColumn"] {{ flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }}
-.fchip {{ display: inline-block; margin-top: 7px; padding: 4px 13px; border-radius: 999px; font-size: .78rem; font-weight: 700;
+.fchip {{ display: inline-block; margin-top: 0; padding: 4px 13px; border-radius: 999px; font-size: .78rem; font-weight: 700;
         background: #eef4fc; color: {MUTED}; }}
 .fchip.on {{ background: #fff0e6; color: #a8480f; }}
 /* ---------- Halaman pemuatan ---------- */
@@ -369,6 +401,264 @@ div[data-testid="stExpander"] [data-testid="stSlider"] [role="slider"] {{ backgr
     content: ""; position: fixed; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; z-index: 999991;
     pointer-events: none; opacity: 0; background: url("{_LOADER_URI}") center / contain no-repeat;
     animation: ldFade .25s ease .7s forwards, ldPulse 1.4s ease-in-out .95s infinite; }}
+
+/* ---------- Keterbacaan: kartu solid, ukuran fleksibel, jarak konsisten ---------- */
+.block-container {{ padding-left: clamp(.8rem, 2.2vw, 3rem); padding-right: clamp(.8rem, 2.2vw, 3rem); }}
+.kpi, .ins-v, .hero-t, .ps, .chip, .empty-p, .fchip, .sec {{ overflow-wrap: anywhere; }}
+div[data-testid="stVerticalBlockBorderWrapper"] {{ background: #ffffff; }}
+div[data-testid="stVerticalBlock"] {{ gap: 1rem; }}
+div[data-testid="stExpander"] {{ background: #ffffff; }}
+div[data-testid="stExpander"] details > div {{ padding-bottom: .5rem; }}
+div[data-testid="stTabs"] {{ margin-bottom: 0; }}
+div[data-testid="stPlotlyChart"] {{ margin-bottom: .4rem; }}
+div[data-testid="stDownloadButton"] {{ margin-top: 0; }}
+.hero-t {{ background: #ffffff; }}
+[class*="st-key-panel_"], [class*="st-key-panel_"] > div, div[data-testid="stVerticalBlockBorderWrapper"]:has([class*="st-key-panel_"]) {{
+    background: #ffffff !important; border-radius: 18px; }}
+[class*="st-key-panel_"] {{ border: 1px solid rgba(14,61,126,.10); box-shadow: 0 6px 22px rgba(14,61,126,.08); padding: 1rem 1.1rem 1.1rem 1.1rem; }}
+.hero-k.bad {{ background: linear-gradient(145deg, #8f1d14 0%, #c8321f 58%, #f47230 130%); box-shadow: 0 12px 30px rgba(180,35,24,.30); }}
+.hero-k.bad .hl, .hero-k.bad .hd {{ color: #ffe3dc; }}
+.kpi {{ height: 150px; padding-right: 18px; background-color: #ffffff; }}
+.kpi .ico {{ width: clamp(44px, 4vw, 58px); height: clamp(44px, 4vw, 58px); top: 50%; right: clamp(10px, 1.2vw, 18px); transform: translateY(-50%); border-radius: 50%; }}
+.kpi .sub {{ padding-right: clamp(56px, 5vw, 72px); }}
+@media (max-width: 1100px) {{ .kpi {{ height: auto; min-height: 150px; }} }}
+.kpi .ico svg {{ width: 52%; height: 52%; }}
+.kpi .val {{ font-size: clamp(1.05rem, .75rem + .85vw, 1.5rem); white-space: nowrap; }}
+.kpi .sub {{ display: block; -webkit-line-clamp: unset; overflow: visible; }}
+.kpi.warm .val {{ color: #b4530f; }}
+.kpi .ico {{ background: #e8eefa; box-shadow: none; border-radius: 50%; }}
+.kpi .ico svg {{ stroke: #0e3d7e; stroke-width: 1.7; }}
+.kpi.warm .ico {{ background: #ffe9db; }} .kpi.warm .ico svg {{ stroke: #c4500f; }}
+.kpi.cool .ico {{ background: #e3eefc; }} .kpi.cool .ico svg {{ stroke: #1f6fc9; }}
+.kpi.good .ico {{ background: #def5ee; }} .kpi.good .ico svg {{ stroke: #0b8a6c; }}
+.kpi.bad {{ background: linear-gradient(135deg, #ffffff 0%, #fde8e6 100%); }}
+.kpi.bad .ico {{ background: #fde3e0; }} .kpi.bad .ico svg {{ stroke: #c0281c; }}
+.kpi.bad .val {{ color: #b42318; }}
+.kpi.bad .lbl {{ color: #8a2a1f; }}
+.hero-k .hv {{ font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.5rem); }}
+.hero-t .q {{ font-size: clamp(1.1rem, .9rem + .8vw, 1.45rem); }}
+.hdr .ttl {{ font-size: clamp(1.2rem, .9rem + 1vw, 1.65rem); }}
+.hdr .badge {{ white-space: normal; }}
+.sec {{ background: #ffffff; border-radius: 14px; padding: .7rem 1rem; box-shadow: 0 4px 14px rgba(14,61,126,.06); margin: 1.1rem 0 .9rem 0; }}
+.stMarkdown h5, [data-testid="stMarkdownContainer"] h5 {{ background: #ffffff; border-radius: 14px; padding: .65rem 1rem; margin: .6rem 0 .4rem 0;
+        box-shadow: 0 4px 14px rgba(14,61,126,.06); font-size: 1.02rem; }}
+[data-testid="stCaptionContainer"] {{ background: #ffffff; border-radius: 12px; padding: .5rem .85rem; color: #4a4a4a; }}
+[data-testid="stCaptionContainer"] p {{ color: #4a4a4a; }}
+div[data-testid="stAlert"] {{ background: #ffffff; border-radius: 14px; }}
+div[data-testid="stAlert"] > div {{ background: #eef4fc; }}
+div[data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]) > div {{ background: #fff3e6; color: #8a3b0a; }}
+div[data-testid="stAlert"]:has([data-testid="stAlertContentError"]) > div {{ background: #fde8e6; color: #8a2a1f; }}
+.ins {{ border-radius: 16px; padding: .4rem 1.2rem .6rem 1.2rem; margin: 1.1rem 0 1rem 0; box-shadow: 0 6px 20px rgba(14,61,126,.08); }}
+.ins-h {{ font-size: 1.1rem; font-weight: 700; color: {INK}; padding: .7rem 0 .5rem 0; border-bottom: 2px solid {GRID}; }}
+.ins-row {{ grid-template-columns: minmax(100px, 150px) 1fr; }}
+@media (max-width: 700px) {{ .ins-row {{ grid-template-columns: 1fr; gap: 4px; }} }}
+.cmp-r {{ grid-template-columns: minmax(110px, 190px) 1fr minmax(64px, 86px); }}
+.chip {{ background: #ffffff; }}
+.ph .pt {{ font-size: clamp(.9rem, .8rem + .3vw, 1.02rem); }}
+.ps {{ color: #4a4a4a; font-size: clamp(.78rem, .72rem + .2vw, .86rem); }}
+.fchips {{ display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }}
+[class*="st-key-ffoot_"] [data-testid="stHorizontalBlock"] {{ align-items: center !important; }}
+[class*="st-key-ffoot_"] [data-testid="stColumn"] {{ align-self: center; }}
+[class*="st-key-ffoot_"] [data-testid="stColumn"] > div, [class*="st-key-ffoot_"] [data-testid="stMarkdownContainer"],
+[class*="st-key-ffoot_"] [data-testid="stElementContainer"] {{ margin: 0 !important; padding: 0 !important; }}
+[class*="st-key-ffoot_"] [data-testid="stMarkdownContainer"] p {{ margin: 0; }}
+.fchips .fchip {{ margin: 0; }}
+.lim {{ margin: .7rem 0 .5rem 0; padding-left: 1.2rem; font-size: .9rem; line-height: 1.6; color: {INK}; }}
+.lim li {{ margin-bottom: .45rem; }}
+.strip {{ margin: 6px 0 2px 0; }}
+[class*="st-key-panel_kpi_"] .strip {{ margin: 0; }}
+.knote {{ margin-top: 0 !important; padding-top: .5rem !important; padding-bottom: .55rem; display: flex; align-items: center; gap: 8px; margin-top: .55rem; padding-top: .55rem; border-top: 1px solid #e3ebf5; font-size: .8rem; color: #4a4a4a; line-height: 1.45; }}
+.knote .hn-i, .hdr .hn-i {{ flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; background: #257de0; color: #fff; font-weight: 800; font-size: .7rem; display: inline-flex; align-items: center; justify-content: center; }}
+/* ruang di dasar kotak berisi tabel */
+.ttab-w {{ margin: 0; }}
+[data-testid="stDataFrame"] {{ margin-bottom: 0; }}
+/* penanda saja: tidak memakan ruang */
+[data-testid="stElementContainer"]:has(.chkpad):not(:has([data-testid="stHorizontalBlock"], [data-testid="stExpander"])), [data-testid="stElementContainer"]:has(.fwave):not(:has([data-testid="stHorizontalBlock"], [data-testid="stExpander"])) {{ display: none !important; }}
+/* checkbox sebaris dengan dropdown di sampingnya: sejajar di dasar baris, tinggi sama dengan kotak dropdown */
+[data-testid="stHorizontalBlock"]:has(.chkpad) {{ align-items: flex-end !important; }}
+[data-testid="stColumn"]:has(.chkpad) [data-testid="stCheckbox"] {{ min-height: 2.5rem; display: flex; align-items: center; padding-top: 0 !important; }}
+div[data-testid="stExpander"] {{ position: relative; }}
+/* judul bagian di dalam kartu */
+[class*="st-key-panel_"] .sec {{ background: none; box-shadow: none; padding: .1rem 0; margin: 0; }}
+/* kartu halaman di beranda */
+[class*="st-key-homecard_"] {{ position: relative; background: linear-gradient(135deg, #ffffff 0%, var(--ht) 100%) !important;
+    border: 1px solid rgba(14,61,126,.10); border-radius: 18px; box-shadow: 0 6px 18px rgba(14,61,126,.08); transition: transform .15s ease, box-shadow .15s ease; }}
+[class*="st-key-homecard_"]::before {{ content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 5px; border-radius: 0 6px 6px 0; background: var(--hc); }}
+[class*="st-key-homecard_"]:hover {{ transform: translateY(-3px); box-shadow: 0 14px 28px rgba(14,61,126,.18); }}
+.hc {{ position: relative; border-left: none !important; padding: .2rem 62px .2rem .6rem !important; min-height: 4.6rem; }}
+.hc-t {{ font-weight: 700; color: var(--hs); font-size: .95rem; line-height: 1.3; }}
+.hc-d {{ color: #4a4a4a; font-size: .85rem; line-height: 1.5; margin-top: .35rem; min-height: 3.2em; }}
+.hc-i {{ position: absolute; top: 6px; right: 0; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: var(--hi); }}
+.hc-i svg {{ width: 24px; height: 24px; stroke: var(--hs); }}
+/* ombak di dasar sidebar: lapisan latar yang menempel di dasar dan kedua sisi */
+[data-testid="stSidebar"], [data-testid="stSidebar"] > div:first-child {{
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 84' preserveAspectRatio='none'%3E%3Cpath d='M0 40 q30 -22 60 0 t60 0 V84 H0Z' fill='white' fill-opacity='.08'/%3E%3Cpath d='M0 56 q30 -20 60 0 t60 0 V84 H0Z' fill='white' fill-opacity='.10'/%3E%3Cpath d='M0 70 q30 -14 60 0 t60 0 V84 H0Z' fill='%2300b894' fill-opacity='.20'/%3E%3C/svg%3E") repeat-x left bottom / 120px 84px,
+                linear-gradient(185deg, #0e3d7e 0%, #0a2c5e 100%) !important; }}
+[data-testid="stSidebarContent"] {{ background: transparent !important; }}
+/* Opsi filter yang pasti kosong: baris digelapkan (ditandai skrip) */
+[role="option"].opt-nodata {{ background: #d6dce6 !important; color: #4b5563 !important; border: 4px solid transparent !important; background-clip: padding-box !important; box-sizing: border-box !important; border-radius: 13px !important; }}
+li[role="option"].opt-nodata:hover, li[role="option"].opt-nodata[aria-selected="true"] {{ background: #c5cdd9 !important; }}
+[data-testid="stRadio"] label.opt-nodata {{ background: #d6dce6; color: #4b5563; border-radius: 8px; padding: 2px 8px; }}
+.st-key-ndjs, .st-key-ndcss {{ display: none !important; }}
+.fscope .nd-sw {{ display: inline-block; background: #d6dce6; color: #374151; border-radius: 5px; padding: 0 6px; font-weight: 700; }}
+.fscope {{ display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: .78rem; color: #5a5a5a; margin: 0 0 .5rem 0; }}
+.fship {{ flex: 0 0 auto; width: clamp(64px, 8vw, 96px); }} .fship svg {{ width: 100%; height: auto; display: block; }}
+.fwave {{ display: none; }}
+[data-testid="stHorizontalBlock"] {{ flex-wrap: wrap; row-gap: 1rem; }}
+[data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{ min-width: min(100%, 210px); }}
+[class*="st-key-ffoot_"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{ min-width: 0; }}
+.kpi, .kpi * {{ overflow-wrap: break-word; word-break: normal; }}
+.fnote {{ font-size: .78rem; color: #4a4a4a; margin: 4px 0 0 2px; }}
+.empty {{ display: flex; gap: 14px; align-items: flex-start; background: #fff3e6; border: 1px solid #f9c9a3; border-left: 6px solid #f47230;
+        border-radius: 16px; padding: 1rem 1.2rem; margin: .6rem 0 .4rem 0; }}
+.empty-i {{ flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; background: #f47230; color: #fff; font-weight: 800;
+        display: flex; align-items: center; justify-content: center; }}
+.empty-t {{ font-weight: 800; color: #8a3b0a; font-size: 1.02rem; margin-bottom: 4px; }}
+.empty-p {{ color: #5a2d0c; font-size: .9rem; line-height: 1.55; margin-top: 4px; }}
+
+/* ---------- Jarak antarkartu seragam ---------- */
+.ins, .sec, .hero, .home-hero, .hdr, .empty, .strip, .cmp-leg {{
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+}}
+.stMarkdown h5, [data-testid="stMarkdownContainer"] h5 {{
+    margin: 0 !important;
+}}
+
+/* SKALA JARAK (satu mekanisme: gap flex, bukan margin):
+   antarblok utama halaman 1.25rem; di dalam kartu/panel/kolom/expander .75rem; kartu KPI & filter diatur khusus di bawah. */
+[data-testid="stMain"] [data-testid="stVerticalBlock"] {{ gap: .75rem !important; row-gap: .75rem !important; }}
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {{ gap: 1.25rem !important; row-gap: 1.25rem !important; }}
+[data-testid="stMain"] [data-testid="stVerticalBlock"] > * {{ margin-top: 0 !important; margin-bottom: 0 !important; flex-shrink: 0; }}
+
+/* Jarak antar-kolom horizontal (kartu KPI, kartu Beranda, filter) */
+[data-testid="stMainBlockContainer"] [data-testid="stHorizontalBlock"],
+[data-testid="stMain"] [data-testid="stHorizontalBlock"] {{
+    gap: 1rem !important;
+    row-gap: .75rem !important;
+    column-gap: 1rem !important;
+}}
+
+/* Jarak footer filter (jarak di dalam kartu KPI diatur di blok "Gap expander seragam") */
+[class*="st-key-ffoot_"] [data-testid="stHorizontalBlock"] {{
+    gap: .75rem !important;
+    row-gap: .5rem !important;
+    column-gap: .75rem !important;
+}}
+
+/* ---------- Gap expander seragam di semua halaman ---------- */
+/* AKAR TUMPANG-TINDIH: Streamlit memberi margin-bottom:-1rem pada stMarkdownContainer (diimbangi margin <p>).
+   HTML kustom berbasis <div> (.kpi, .strip, .knote, .ins, ...) tidak punya <p> penyeimbang, sehingga elemen
+   di bawahnya (expander) naik 1rem dan menimpa kartu. Netralkan margin negatif itu. */
+[data-testid="stMarkdownContainer"]:has(> div:last-child, > span:last-child, > style:last-child, > svg:last-child) {{ margin-bottom: 0 !important; }}
+
+/* Expander tidak membawa margin sendiri; jarak antar-elemen datang dari gap induk (lihat SKALA JARAK) */
+div[data-testid="stExpander"] {{ margin: 0 !important; flex-shrink: 0; }}
+
+/* Kartu KPI gabungan (baris KPI -> expander rincian -> catatan): jarak antarbagian memakai gap flex
+   (tidak bergantung pada struktur pembungkus), margin anak dinolkan agar tidak dobel. */
+[data-testid="stMain"] [class*="st-key-panel_kpi_"][class*="st-key-panel_kpi_"],
+[data-testid="stMain"] [class*="st-key-panel_kpi_"][class*="st-key-panel_kpi_"] > [data-testid="stVerticalBlock"] {{ gap: .75rem !important; row-gap: .75rem !important; }}
+[data-testid="stMain"] [class*="st-key-panel_kpi_"][class*="st-key-panel_kpi_"] > *,
+[data-testid="stMain"] [class*="st-key-panel_kpi_"][class*="st-key-panel_kpi_"] > [data-testid="stVerticalBlock"] > * {{ margin-top: 0 !important; margin-bottom: 0 !important; flex-shrink: 0; }}
+[class*="st-key-panel_kpi_"] .strip {{ margin: 0 !important; }}
+[data-testid="stExpanderDetails"] {{ padding: .9rem 1.1rem !important; }}
+
+/* label widget + keterangan kecil (:small[...]): ukuran font dan tinggi baris sama dengan label */
+
+/* kotak Filter (expander yang berisi .fscope): jarak vertikal mengikuti skala inner .75rem */
+[data-testid="stMain"] div[data-testid="stExpander"]:has(.fscope) [data-testid="stVerticalBlock"] {{ gap: .75rem !important; row-gap: .75rem !important; }}
+[data-testid="stMain"] div[data-testid="stExpander"]:has(.fscope) [data-testid="stVerticalBlock"] > * {{ margin-top: 0 !important; margin-bottom: 0 !important; }}
+[data-testid="stMain"] div[data-testid="stExpander"]:has(.fscope) [data-testid="stHorizontalBlock"] {{ row-gap: .75rem !important; }}
+[data-testid="stMain"] div[data-testid="stExpander"]:has(.fscope) [data-testid="stExpanderDetails"] {{ padding: .9rem 1.1rem 1.1rem 1.1rem !important; }}
+div[data-testid="stExpander"]:has(.fscope) .fscope {{ margin: 0; }}
+div[data-testid="stExpander"]:has(.fscope) {{ background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 16' preserveAspectRatio='none'%3E%3Cpath d='M0 8 q15 -9 30 0 t30 0 V16 H0Z' fill='%2300b894' fill-opacity='.30'/%3E%3Cpath d='M0 11 q15 -8 30 0 t30 0 V16 H0Z' fill='%230e3d7e' fill-opacity='.22'/%3E%3C/svg%3E") repeat-x left bottom / 60px 16px, #ffffff !important; padding-bottom: 0; }}
+.obox-h {{ font-weight: 800; color: {NAVY}; letter-spacing: .02em; font-size: .98rem; display: flex; align-items: center; gap: 9px; }}
+[class*="st-key-tbox_"] .obox-h {{ font-size: .88rem; color: {NAVY}; }}
+
+/* sidebar: jarak lebih rapat (menu tidak terlalu renggang) */
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{ gap: .3rem !important; row-gap: .3rem !important; }}
+[data-testid="stSidebar"] [class*="st-key-nav_"] button {{ padding-top: 7px !important; padding-bottom: 7px !important; min-height: 0; }}
+.sb-h {{ margin: 10px 0 2px 2px; }}
+.sb-upd {{ margin: 2px 0 4px 2px; }}
+.brand {{ padding-bottom: 6px; }}
+
+/* ===== Desain KPI baru: kartu bersih, aksen warna per nada, ikon berhalo, angka tebal ===== */
+.kpi.kpi {{ --t: #0e3d7e; --tl: #e8eefa; --tg: rgba(14,61,126,.30); --v: #191919;
+    background: radial-gradient(125% 150% at 100% 0%, var(--tl) 0%, rgba(255,255,255,0) 60%), #ffffff;
+    border: 1px solid rgba(14,61,126,.08); border-radius: 20px; padding-left: 24px; overflow: hidden;
+    box-shadow: 0 1px 2px rgba(14,61,126,.06), 0 14px 28px -16px var(--tg); }}
+.kpi.warm {{ --t: #c4500f; --tl: #ffe9db; --tg: rgba(244,114,48,.45); --v: #b4530f; }}
+.kpi.cool {{ --t: #1f6fc9; --tl: #e3eefc; --tg: rgba(37,125,224,.40); --v: #0e3d7e; }}
+.kpi.good {{ --t: #0b8a6c; --tl: #def5ee; --tg: rgba(0,184,148,.40); --v: #0a7a5f; }}
+.kpi.bad  {{ --t: #b42318; --tl: #fde3e0; --tg: rgba(217,45,32,.40); --v: #b42318; }}
+.kpi.gold {{ --t: #8a5a00; --tl: #ffecb8; --tg: rgba(242,166,0,.45); --v: #8a5a00; }}
+.kpi.kpi::before {{ left: 0; top: 0; bottom: 0; width: 6px; border-radius: 0; background: linear-gradient(180deg, var(--t) 0%, var(--tl) 100%); }}
+.kpi.kpi::after {{ content: ""; position: absolute; right: -34px; bottom: -44px; width: 130px; height: 130px; border-radius: 50%;
+    background: var(--tl); opacity: .6; pointer-events: none; z-index: 0; }}
+.kpi.kpi .lbl, .kpi.kpi .val, .kpi.kpi .sub {{ position: relative; z-index: 1; }}
+.kpi.kpi .lbl {{ font-size: .7rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--t); }}
+.kpi.kpi .val {{ font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--v); margin-top: 6px; }}
+.kpi.kpi .sub {{ margin-top: 8px; color: #5f6b7a; font-size: .78rem; line-height: 1.35; }}
+.kpi.kpi .ico {{ z-index: 1; background: #ffffff; box-shadow: 0 0 0 6px var(--tl), 0 10px 20px -8px var(--tg); }}
+.kpi.kpi .ico svg {{ stroke: var(--t); }}
+.kpi.kpi:hover {{ transform: translateY(-3px); box-shadow: 0 1px 2px rgba(14,61,126,.06), 0 20px 34px -16px var(--tg); }}
+
+/* ikon hanya di expander Filter; expander tabel data dan Kamus tanpa ikon */
+div[data-testid="stExpander"]:not(:has(.fscope)) summary p::before {{ display: none !important; }}
+
+/* Sembunyikan hanya pembungkus <style> yang memang tidak punya konten visual */
+[data-testid="stElementContainer"]:has([data-testid="stMarkdownContainer"] > style:only-child) {{
+    display: none !important;
+}}
+
+/* ---------- Tampilan: beranda dan aksen ---------- */
+.home-hero {{ position: relative; overflow: hidden; display: grid; grid-template-columns: .95fr 1.05fr; gap: 10px; align-items: center;
+    background: linear-gradient(120deg, #0e3d7e 0%, #0d6aa0 55%, #00b894 125%); border-radius: 24px; padding: clamp(18px, 3vw, 34px);
+    margin: .4rem 0 1.1rem 0; box-shadow: 0 14px 34px rgba(14,61,126,.28); }}
+.home-hero::before {{ content: ""; position: absolute; right: -60px; top: -80px; width: 280px; height: 280px; border-radius: 50%; background: rgba(255,255,255,.07); }}
+.hh-t {{ position: relative; z-index: 1; }}
+.hh-e {{ display: inline-block; background: rgba(255,255,255,.18); color: #fff; font-size: .78rem; font-weight: 700; letter-spacing: .06em;
+    text-transform: uppercase; border-radius: 999px; padding: 4px 12px; }}
+.hh-q {{ color: #fff; font-weight: 800; line-height: 1.25; letter-spacing: -.01em; margin: 12px 0 10px 0; font-size: clamp(1.3rem, 1rem + 1.4vw, 2.05rem); }}
+.hh-p {{ color: #dcecff; font-size: clamp(.9rem, .85rem + .2vw, 1rem); line-height: 1.6; max-width: 56ch; }}
+.hh-c {{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }}
+.hh-c span {{ background: rgba(255,255,255,.16); color: #fff; border-radius: 999px; padding: 4px 12px; font-size: .78rem; font-weight: 600; }}
+.hh-c span.w {{ background: #fff0e6; color: #a8480f; }}
+.hh-i {{ position: relative; z-index: 1; align-self: end; margin-bottom: -4px; }}
+.hh-i svg {{ width: 108%; margin-left: -4%; animation: shipbob 4.5s ease-in-out infinite; }}
+.hh-w {{ position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; background-repeat: repeat-x; background-position: left bottom; }}
+.hh-w.w1 {{ z-index: 0; height: 58px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'%3E%3Cpath d='M0 20 q30 -18 60 0 t60 0 V40 H0Z' fill='white'/%3E%3C/svg%3E"); background-size: 120px 58px; opacity: .10; animation: drift 9s linear infinite; }}
+.hh-w.w2 {{ z-index: 2; height: 40px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'%3E%3Cpath d='M0 22 q30 -16 60 0 t60 0 V40 H0Z' fill='%2300e0b8'/%3E%3C/svg%3E"); background-size: 120px 40px; opacity: .13; animation: drift 6s linear infinite reverse; }}
+@keyframes drift {{ from {{ background-position-x: 0; }} to {{ background-position-x: -120px; }} }}
+@keyframes shipbob {{ 0%, 100% {{ transform: translateY(0); }} 50% {{ transform: translateY(-3px); }} }}
+@media (prefers-reduced-motion: reduce) {{ .hh-w, .hh-i svg {{ animation: none; }} }}
+.hh-i svg {{ width: 100%; height: auto; display: block; }}
+@media (max-width: 900px) {{ .home-hero {{ grid-template-columns: 1fr; }} .hh-i {{ max-width: 420px; }} }}
+.hc {{ border-left: 6px solid var(--hc); padding: .2rem 0 .2rem .8rem; min-height: 4.6rem; }}
+.hc-t {{ font-weight: 800; color: {INK}; font-size: 1.02rem; }}
+.hc-d {{ color: #4a4a4a; font-size: .88rem; line-height: 1.5; margin-top: 4px; }}
+[class*="st-key-homecard_"] button {{ border-radius: 999px; border: none; color: #fff; font-weight: 700; padding: .35rem 1.1rem; margin-left: .5rem; }}
+[class*="st-key-homecard_"] button p {{ color: #fff; font-weight: 700; }}
+[class*="st-key-homecard_"] button:hover {{ filter: brightness(1.08); color: #fff; }}
+.gsw {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; padding: .8rem 0 .5rem 0; }}
+.gs {{ display: flex; gap: 12px; align-items: flex-start; }}
+.gs-n {{ flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; background: {NAVY}; color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; }}
+.gs-t {{ font-weight: 700; color: {INK}; font-size: .95rem; }}
+.gs-d {{ color: #4a4a4a; font-size: .85rem; line-height: 1.5; margin-top: 2px; }}
+.kpi::before {{ content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 5px; border-radius: 0 6px 6px 0; background: #0e3d7e; }}
+.kpi.warm::before {{ background: #f47230; }} .kpi.cool::before {{ background: #257de0; }}
+.kpi.good::before {{ background: #00b894; }} .kpi.bad::before {{ background: #d92d20; }}
+.kpi.gold {{ background: linear-gradient(135deg, #ffffff 0%, #fff4d6 100%); }} .kpi.gold::before {{ background: #f2a600; }}
+.kpi.gold .ico {{ background: #ffecb8; }} .kpi.gold .ico svg {{ stroke: #9a6500; }} .kpi.gold .val {{ color: #8a5a00; }} .kpi.gold .lbl {{ color: #7a5200; }}
+[data-testid="stHorizontalBlock"]:has(.kpi) > [data-testid="stColumn"] > div,
+[data-testid="stHorizontalBlock"]:has(.kpi) [data-testid="stElementContainer"],
+[data-testid="stHorizontalBlock"]:has(.kpi) [data-testid="stMarkdownContainer"] {{ height: 100%; }}
+
+.sec h2::before {{ content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #00b894; margin-right: 9px; vertical-align: 1px; }}
+.stMarkdown h5, [data-testid="stMarkdownContainer"] h5 {{ border-left: 6px solid #00b894; }}
+.ins-h {{ border-bottom: 3px solid #cfeee6; }}
 </style>
 """
 
@@ -420,7 +710,7 @@ COLUMN_LABELS = {
     "portid": "ID pelabuhan", "portname": "Nama pelabuhan", "country": "Negara", "iso3": "Kode negara",
     "total_portcalls": "Jumlah kunjungan kapal", "tanker_portcalls": "Kunjungan kapal tanker",
     "cargo_portcalls": "Kunjungan kapal kargo", "total_import": "Estimasi impor", "total_export": "Estimasi ekspor",
-    "total_trade_volume": "Estimasi volume perdagangan", "is_hormuz_mapped_port": "Terpetakan ke tujuan Hormuz",
+    "total_trade_volume": "Perkiraan volume perdagangan", "is_hormuz_mapped_port": "Terpetakan ke tujuan Hormuz",
     "Layer": "Lapisan",
 }
 HIDDEN_COLUMNS = ["premium_wsum"]
@@ -558,8 +848,16 @@ PORT_NUM = [
 ]
 
 
+def _merge_unid(df):
+    """Hidden, Hidden/Private, Global Port, dll. digabung menjadi satu kategori tujuan."""
+    if "destination_clean" in df.columns:
+        d = df["destination_clean"].astype(str).str.strip()
+        df["destination_clean"] = d.where(~d.str.lower().isin(UNIDENTIFIED), UNID_LABEL)
+    return df
+
+
 def prep_risk(df):
-    df = df.copy()
+    df = _merge_unid(df.copy())
     df["transit_date"] = pd.to_datetime(df.get("transit_date"), errors="coerce")
     df = num_cols(df, RISK_NUM)
     df["is_rerouted"] = df["is_rerouted"].map(to_bool) if "is_rerouted" in df.columns else False
@@ -571,7 +869,7 @@ def prep_risk(df):
 
 
 def prep_dc(df):
-    df = df.copy()
+    df = _merge_unid(df.copy())
     df = num_cols(df, DC_NUM)
     for c in ["destination_clean", "commodity_clean", "transit_status_group"]:
         if c not in df.columns:
@@ -583,7 +881,7 @@ def prep_trend(df):
     df = df.copy()
     df["transit_date"] = pd.to_datetime(df.get("transit_date"), errors="coerce")
     df = num_cols(df, TREND_NUM, fill=None)
-    # Bila kolom persentase kosong, hitung dari n_total / median baseline pra-krisis
+    # Bila kolom persentase kosong, hitung dari n_total / median kondisi normal sebelum krisis
     if df["pct_of_pre_crisis_baseline"].isna().all():
         base = df["pre_crisis_baseline_median"]
         if base.isna().all():
@@ -592,7 +890,7 @@ def prep_trend(df):
     return df.sort_values("transit_date").reset_index(drop=True)
 
 
-@st.cache_data(ttl=300, show_spinner="Memuat data mart...")
+@st.cache_data(ttl=300, show_spinner="Memuat data...")
 def load_core():
     risk = prep_risk(read_sql("SELECT * FROM mart.mv_hormuz_daily_risk_summary"))
     dc = prep_dc(read_sql("SELECT * FROM mart.mv_hormuz_destination_commodity_risk"))
@@ -916,7 +1214,7 @@ def risk_insights(g):
         ("Rekomendasi",
          "Komersial & Charter: jadikan premi ini dasar tarif tambahan dan negosiasi rute alternatif. "
          "Operasi: tinjau kapal dengan keterlambatan di atas rata-rata. Manajemen risiko: prioritaskan "
-         "komoditas dengan aset berisiko terbesar (halaman 02)."),
+         "komoditas dengan aset berisiko terbesar."),
     ]
 
 
@@ -941,7 +1239,7 @@ def exposure_insights(f_dc):
          f"{top['commodity_clean']} mencakup {top['total_transits'] / float(f_dc['total_transits'].sum()) * 100:.1f}% "
          f"transit dan {share1:.1f}% aset berisiko pada filter ini."),
         ("Apa dampaknya",
-         f"{unid_asset:.1f}% aset berisiko tercatat pada tujuan tidak teridentifikasi (Hidden/Global Port), "
+         f"{unid_asset:.1f}% aset berisiko tercatat pada tujuan tidak teridentifikasi (tujuan disamarkan atau tidak jelas), "
          f"sehingga peringkat pelabuhan hanya mewakili {100 - unid_asset:.1f}% eksposur."),
         ("Rekomendasi",
          "Manajemen risiko: prioritaskan pengamanan dan tinjauan asuransi pada komoditas teratas. "
@@ -966,12 +1264,12 @@ def low_periods(t, thr):
     for _, g in d[below].groupby("grp"):
         rows.append({
             "Mulai": g["transit_date"].min(), "Selesai": g["transit_date"].max(), "Lama (hari)": len(g),
-            "MA-7 terendah (% baseline)": round(float(g["pct7"].min()), 1),
-            "Rata-rata MA-7 (% baseline)": round(float(g["pct7"].mean()), 1),
+            "Titik tersepi (rata-rata mingguan) (% dari biasanya)": round(float(g["pct7"].min()), 1),
+            "Rata-rata 7 hari (% dari biasanya)": round(float(g["pct7"].mean()), 1),
         })
     out = pd.DataFrame(rows)
     if not out.empty:
-        out = out.sort_values(["Lama (hari)", "MA-7 terendah (% baseline)"], ascending=[False, True]).head(5)
+        out = out.sort_values(["Lama (hari)", "Titik tersepi (rata-rata mingguan) (% dari biasanya)"], ascending=[False, True]).head(5)
         out["Mulai"] = out["Mulai"].dt.strftime("%d/%m/%Y")
         out["Selesai"] = out["Selesai"].dt.strftime("%d/%m/%Y")
     return out.reset_index(drop=True), float(low["pct7"]), low["transit_date"]
@@ -986,8 +1284,8 @@ def trend_display(t):
         d["Hari"] = wk.fillna("-")
     names = {"n_total": "Total kapal", "n_tanker": "Tanker", "n_cargo": "Kargo",
              "n_container": "Kontainer", "n_dry_bulk": "Curah kering", "n_general_cargo": "Kargo umum",
-             "n_roro": "Ro-Ro", "ma7": "MA-7", "pre_crisis_baseline_median": "Baseline pra-krisis",
-             "pct_of_pre_crisis_baseline": "% baseline pra-krisis"}
+             "n_roro": "Ro-Ro", "ma7": "Rata-rata 7 hari", "pre_crisis_baseline_median": "Kondisi normal (sebelum krisis)",
+             "pct_of_pre_crisis_baseline": "% dari biasanya"}
     keep = ["Tanggal", "Hari"] + [c for c in names if c in d.columns]
     d = d[[c for c in keep if c in d.columns]].rename(columns=names)
     return d.dropna(axis=1, how="all")
@@ -1005,7 +1303,7 @@ def traffic_insights(f_trend):
     rows = []
     if pct is not None and pd.notna(pct):
         rows.append(("Apa yang terjadi",
-                     f"Pada {last['transit_date']:%d/%m/%Y} lalu lintas berada di {pct:.1f}% dari baseline pra-krisis "
+                     f"Pada {last['transit_date']:%d/%m/%Y} lalu lintas berada di {pct:.1f}% dari jumlah biasanya sebelum krisis "
                      f"(rata-rata {t['n_total'].mean():.1f} kapal/hari pada periode terpilih)."))
     else:
         rows.append(("Apa yang terjadi",
@@ -1013,12 +1311,12 @@ def traffic_insights(f_trend):
     _, low_pct, low_day = low_periods(t, 50)
     if low_pct is not None:
         rows.append(("Titik terendah",
-                     f"MA-7 paling rendah pada {low_day:%d/%m/%Y}: {low_pct:.1f}% dari baseline pra-krisis."))
+                     f"Rata-rata 7 hari paling rendah pada {low_day:%d/%m/%Y}: {low_pct:.1f}% dari jumlah biasanya sebelum krisis."))
     rows.append(("Mengapa terjadi",
-                 "Tidak dapat disimpulkan dari mart ini. Periksa laporan insiden (/api/incidents) pada tanggal "
+                 "Tidak dapat disimpulkan dari data ini. Periksa laporan insiden (/api/incidents) pada tanggal "
                  "tersebut; kesamaan waktu bukan bukti sebab-akibat."))
     rows.append(("Rekomendasi",
-                 "Operasi: tetapkan ambang peringatan (misalnya MA-7 di bawah 50% baseline) dan tinjau jadwal "
+                 "Operasi: tetapkan batas peringatan (misalnya rata-rata 7 hari di bawah 50% dari biasanya) dan tinjau jadwal "
                  "keberangkatan saat ambang terlampaui. Risiko: dokumentasikan hari anomali untuk ditelaah."))
     return rows
 
@@ -1137,7 +1435,7 @@ def overlap_insights(w, lo, hi):
     else:
         rows.append(("Hubungan", "Titik mingguan terlalu sedikit atau tidak bervariasi untuk menghitung korelasi."))
     rows.append(("Rekomendasi",
-                 "Tandai minggu ketika lalu lintas turun dan pengalihan naik bersamaan, lalu telaah minggu itu di halaman 01 "
+                 "Tandai minggu ketika lalu lintas turun dan pengalihan naik bersamaan, lalu telaah minggu itu di halaman Biaya & Risiko Transit "
                  "dan laporan insiden. Jangan dipakai sebagai prediksi."))
     return rows
 
@@ -1160,22 +1458,22 @@ def section(title, desc=""):
 KPI_HELP = {
     "Total biaya transit": "Jumlah total biaya seluruh transit pada filter aktif, sesuai kolom total_transit_cost_usd di sumber (data skenario simulasi).",
     "Rata-rata biaya per transit": "Total biaya transit dibagi jumlah transit. Dipakai untuk membandingkan periode atau kelompok yang jumlah transitnya berbeda.",
-    "Transit dialihkan": "Jumlah transit yang rutenya dialihkan (status Rerouted). Persentase = transit dialihkan dibagi seluruh transit pada filter aktif.",
+    "Transit dialihkan": "Jumlah transit yang rutenya dialihkan. Persentase = transit dialihkan dibagi seluruh transit pada filter aktif.",
     "Total aset berisiko": "Jumlah nilai lambung kapal dan nilai kargo pada transit yang dipilih (total_asset_value_at_risk_usd). Ini nilai paparan skenario, bukan kerugian yang terjadi.",
     "Komoditas teratas": "Komoditas dengan aset berisiko terbesar pada filter aktif. Persentase = porsinya terhadap total aset berisiko.",
-    "Aset pada tujuan tidak teridentifikasi": "Porsi aset berisiko pada transit yang tujuannya Hidden, Global Port, atau tidak jelas, sehingga tidak bisa dipetakan ke pelabuhan tertentu.",
-    "Port calls (terpetakan)": "Jumlah kunjungan kapal pada pelabuhan yang terpetakan ke tujuan transit Hormuz. Data baseline historis, berakhir 27/10/2024.",
-    "Estimasi import (AIS)": "Estimasi volume impor pelabuhan terpetakan dari data AIS. Bukan data bea cukai resmi.",
-    "Estimasi export (AIS)": "Estimasi volume ekspor pelabuhan terpetakan dari data AIS. Bukan data bea cukai resmi.",
-    "Total port calls": "Jumlah kunjungan kapal semua jenis pada pelabuhan dan periode yang dipilih.",
-    "Cargo calls": "Jumlah kunjungan kapal kargo (kontainer, curah kering, kargo umum, Ro-Ro) pada pelabuhan dan periode yang dipilih.",
-    "Estimasi volume perdagangan": "Estimasi impor ditambah ekspor dari data AIS pada pelabuhan dan periode yang dipilih. Bukan data bea cukai.",
+    "Aset pada tujuan tidak teridentifikasi": "Porsi aset berisiko pada transit yang tujuannya disamarkan (Hidden, Global Port) atau tidak jelas, sehingga tidak bisa dipetakan ke pelabuhan tertentu.",
+    "Kunjungan kapal (terpetakan)": "Jumlah kunjungan kapal pada pelabuhan yang terpetakan ke tujuan transit Hormuz. Data riwayat, berakhir 27/10/2024.",
+    "Perkiraan impor (sinyal kapal)": "Estimasi volume impor pelabuhan terpetakan dari sinyal kapal (AIS). Bukan data resmi bea cukai.",
+    "Perkiraan ekspor (sinyal kapal)": "Estimasi volume ekspor pelabuhan terpetakan dari sinyal kapal (AIS). Bukan data resmi bea cukai.",
+    "Total kunjungan kapal": "Jumlah kunjungan kapal semua jenis pada pelabuhan dan periode yang dipilih.",
+    "Kunjungan kapal kargo": "Jumlah kunjungan kapal kargo (kontainer, curah kering, kargo umum, Ro-Ro) pada pelabuhan dan periode yang dipilih.",
+    "Perkiraan volume perdagangan": "Estimasi impor ditambah ekspor dari sinyal kapal (AIS) pada pelabuhan dan periode yang dipilih. Bukan data resmi bea cukai.",
     "Rata-rata kapal per hari": "Rata-rata jumlah kapal yang melintasi Selat Hormuz per hari pada rentang tanggal yang dipilih (data API).",
-    "% baseline pra-krisis": "Jumlah kapal pada hari terakhir dibagi median jumlah kapal harian sebelum 1 Maret 2026, dikali 100. Di bawah 100% berarti lebih sepi dari kondisi normal.",
-    "MA-7 terendah": "Nilai terendah rata-rata bergerak 7 hari, dinyatakan sebagai persen dari baseline pra-krisis. Menunjukkan titik paling sepi, bukan satu hari yang kebetulan kosong.",
-    "Objek terverifikasi": "Jumlah tabel dan materialized view yang ada dan terbaca di database dibanding daftar objek yang diharapkan pada lapisan stg, cln, dw, dan mart.",
-    "Baris sumber (stg transit)": "Jumlah baris di tabel staging stg_transit_risk_raw, yaitu data mentah dari CSV sebelum dibersihkan.",
-    "Baris ditolak (stg_rejected)": "Jumlah baris yang gagal validasi saat ETL dan dipindahkan ke stg_rejected. Angka 0 berarti tidak ada yang ditolak.",
+    "Aktivitas lintasan kapal": "Jumlah kapal pada hari terakhir dibagi median jumlah kapal harian sebelum 1 Maret 2026, dikali 100. Di bawah 100% berarti lebih sepi dari kondisi normal.",
+    "Titik tersepi (rata-rata mingguan)": "Nilai terendah rata-rata bergerak 7 hari, dinyatakan sebagai persen dari kondisi normal sebelum krisis. Menunjukkan titik paling sepi, bukan satu hari yang kebetulan kosong.",
+    "Tabel data yang aktif": "Jumlah tabel dan ringkasan data yang ada dan terbaca, dibanding daftar yang diharapkan.",
+    "Jumlah data mentah": "Jumlah baris data transit yang dibaca dari file sumber (CSV) sebelum dibersihkan.",
+    "Data yang ditolak": "Jumlah baris yang tidak lolos pemeriksaan kualitas saat pemrosesan data dan dipisahkan. Angka 0 berarti tidak ada yang ditolak.",
 }
 
 
@@ -1188,25 +1486,25 @@ KPI_ICONS = {
 
 
 KPI_LABEL_ICONS = {
-    "Total biaya transit": "<path d='M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3S7.5 5.8 7.5 7.5 9.5 10.2 12 10.8s4.5 1.5 4.5 3.2-2 3-4.5 3-4.5-1.3-4.5-3'/>",
-    "Rata-rata biaya per transit": "<path d='M5 20V11M12 20V4M19 20v-6'/>",
-    "Transit dialihkan": "<path d='M4 6h9a4 4 0 0 1 0 8H8a3 3 0 0 0 0 6h12M17 17l3 3-3 3' transform='translate(0 -2)'/>",
-    "Penalti pengalihan rute": "<path d='M12 3l10 18H2z M12 10v5 M12 18v.5'/>",
-    "Total aset berisiko": "<path d='M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z'/>",
-    "Komoditas teratas": "<path d='M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10'/>",
-    "Aset pada tujuan tidak teridentifikasi": "<path d='M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z M12 7v4 M12 13.5v.5'/>",
-    "Port calls (terpetakan)": "<path d='M12 6v14 M7 10h10 M5 15a7 7 0 0 0 14 0 M12 4.2a1.2 1.2 0 1 0 .01 0'/>",
-    "Total port calls": "<path d='M12 6v14 M7 10h10 M5 15a7 7 0 0 0 14 0 M12 4.2a1.2 1.2 0 1 0 .01 0'/>",
-    "Cargo calls": "<path d='M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10'/>",
-    "Estimasi import (AIS)": "<path d='M12 4v11 M7 11l5 5 5-5 M5 20h14'/>",
-    "Estimasi export (AIS)": "<path d='M12 20V9 M7 13l5-5 5 5 M5 4h14'/>",
-    "Estimasi volume perdagangan": "<path d='M5 20V11M12 20V4M19 20v-6'/>",
-    "Rata-rata kapal per hari": "<path d='M3 17l2 4h14l2-4z M5 17V11h9v6 M14 14h4l3 3 M9 11V7h3v4'/>",
-    "% baseline pra-krisis": "<path d='M4 18a8 8 0 0 1 16 0 M12 18l4-6'/>",
-    "MA-7 terendah": "<path d='M3 7l6 6 4-4 8 8 M15 17h6v-6'/>",
-    "Objek terverifikasi": "<path d='M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'/>",
-    "Baris sumber (stg transit)": "<path d='M4 5h16v14H4z M4 10h16 M4 15h16 M10 5v14'/>",
-    "Baris ditolak (stg_rejected)": "<path d='M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9 9l6 6 M15 9l-6 6'/>",
+    "Total biaya transit": "<circle cx='12' cy='12' r='9'/><path d='M14.6 9.2c-.5-1-1.5-1.5-2.7-1.5-1.6 0-2.8.8-2.8 2s1.1 1.7 2.9 2.1c1.8.4 2.9.9 2.9 2.1s-1.2 2-2.9 2c-1.3 0-2.4-.6-2.9-1.6 M12 5.8v1.9 M12 16.6v1.8'/>",
+    "Rata-rata biaya per transit": "<path d='M4 20h16 M7 20v-6 M12 20V9 M17 20V5'/>",
+    "Transit dialihkan": "<circle cx='5' cy='19' r='2'/><circle cx='19' cy='5' r='2'/><path d='M7 19h6a3.5 3.5 0 0 0 0-7h-2a3.5 3.5 0 0 1 0-7h6'/>",
+    "Penalti pengalihan rute": "<rect x='2.5' y='6' width='19' height='12' rx='2'/><circle cx='12' cy='12' r='2.6'/><path d='M6 9.5v.01 M18 14.5v.01'/>",
+    "Total aset berisiko": "<path d='M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z M12 8.5v4.2 M12 15.6v.01'/>",
+    "Komoditas teratas": "<path d='M12 3c3.6 4.6 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2.4-6.4 6-11z M9.5 14.5a2.6 2.6 0 0 0 2.5 2.5'/>",
+    "Aset pada tujuan tidak teridentifikasi": "<path d='M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z M10.2 8.9a1.9 1.9 0 1 1 2.6 1.8c-.6.3-.8.7-.8 1.3 M12 14.2v.01'/>",
+    "Kunjungan kapal (terpetakan)": "<circle cx='12' cy='5' r='2'/><path d='M12 7v14 M8.5 10.5h7 M5 13c0 4.4 3.1 8 7 8s7-3.6 7-8 M5 13l-2.2 2.2 M5 13l2.2 2.2 M19 13l-2.2 2.2 M19 13l2.2 2.2'/>",
+    "Total kunjungan kapal": "<circle cx='12' cy='5' r='2'/><path d='M12 7v14 M8.5 10.5h7 M5 13c0 4.4 3.1 8 7 8s7-3.6 7-8 M5 13l-2.2 2.2 M5 13l2.2 2.2 M19 13l-2.2 2.2 M19 13l2.2 2.2'/>",
+    "Kunjungan kapal kargo": "<path d='M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10'/>",
+    "Perkiraan impor (sinyal kapal)": "<path d='M12 3v12 M7 10l5 5 5-5 M4 20h16'/>",
+    "Perkiraan ekspor (sinyal kapal)": "<path d='M12 17V5 M7 10l5-5 5 5 M4 20h16'/>",
+    "Perkiraan volume perdagangan": "<path d='M17 3l4 4-4 4 M21 7H8 M7 21l-4-4 4-4 M3 17h13'/>",
+    "Rata-rata kapal per hari": "<path d='M2.5 15h19l-2.3 5H4.8z M5.5 15v-3.5h13V15 M8 11.5v-3h5v3 M15.5 11.5v-2h2.5v2'/>",
+    "Aktivitas lintasan kapal": "<path d='M3.5 18a8.5 8.5 0 0 1 17 0 M5.6 12.4l1.5 1.1 M9 8.9l.9 1.7 M15 8.9l-.9 1.7 M18.4 12.4l-1.5 1.1 M12 18l3.6-4.6'/><circle cx='12' cy='18' r='1.4'/>",
+    "Titik tersepi (rata-rata mingguan)": "<path d='M3 6l6 6 4-4 8 8 M15 16h6v-6'/>",
+    "Tabel data yang aktif": "<path d='M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'/>",
+    "Jumlah data mentah": "<path d='M6 3h9l4 4v14H6z M14 3v5h5 M9 13h7 M9 17h7'/>",
+    "Data yang ditolak": "<path d='M6 3h9l4 4v14H6z M14 3v5h5 M9.5 12.5l5 5 M14.5 12.5l-5 5'/>",
 }
 
 
@@ -1220,7 +1518,7 @@ def kpi(col, label, value, sub="", tone=""):
     )
 
 
-def hero(label, value, pill, detail, question, accent, answer, chips):
+def hero(label, value, pill, detail, question, accent, answer, chips, tone=""):
     """Kartu pembuka halaman. chips: daftar (teks, peringatan)."""
     chip_html = "".join(f'<span class="{"w" if warn else ""}">{html.escape(t)}</span>' for t, warn in chips)
     import re
@@ -1228,18 +1526,46 @@ def hero(label, value, pill, detail, question, accent, answer, chips):
     ans = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", html.escape(answer))
     st.markdown(html_block(f"""
         <div class="hero">
-          <div class="hero-k"><div class="hl">{html.escape(label)}</div><div class="hv">{html.escape(value)}</div>
+          <div class="hero-k {tone}"><div class="hl">{html.escape(label)}</div><div class="hv">{html.escape(value)}</div>
             <div class="hp">{html.escape(pill)}</div><div class="hd">{html.escape(detail)}</div></div>
           <div class="hero-t"><div class="q">{q}</div><div class="a">{ans}</div>
             <div class="c">{chip_html}</div></div>
         </div>"""), unsafe_allow_html=True)
 
 
-def kpi_row(items):
-    """items: daftar (label, nilai, keterangan, tone); maksimal 4 per baris."""
-    cols = st.columns(len(items))
-    for col, (label, value, sub, tone) in zip(cols, items):
-        kpi(col, label, value, sub, tone)
+PAGE_NOTE = [""]
+
+
+def _knote():
+    if PAGE_NOTE[0]:
+        st.markdown(f'<div class="knote"><span class="hn-i">i</span>{html.escape(PAGE_NOTE[0])}</div>', unsafe_allow_html=True)
+
+
+_BOX_SEQ = [0]
+
+
+def open_box(label, kind="fbox", border=True):
+    """Pengganti expander: kotak yang selalu terbuka dengan judul. Pakai: with open_box(...): ..."""
+    _BOX_SEQ[0] += 1
+    key = f"{kind}_{_BOX_SEQ[0]}"
+    box = st.container(border=border, key=key) if NEW_API else st.container(border=border)
+    with box:
+        st.markdown(f'<div class="obox-h">{html.escape(label)}</div>', unsafe_allow_html=True)
+    return box
+
+
+def kpi_row(items, wrap=True, title=None, pills=None, pills_label="Lihat rincian", pills_inline=False):
+    """items: daftar (label, nilai, keterangan, tone). Satu kartu solid berisi judul (opsional), KPI,
+    dan catatan halaman. Parameter pills diabaikan (pill rincian sudah dihapus)."""
+    _PANEL_SEQ[0] += 1
+    box = (st.container(border=True, key=f"panel_kpi_{_PANEL_SEQ[0]}") if NEW_API else st.container(border=True)) if wrap else st.container()
+    with box:
+        if title:
+            section(title)
+        cols = st.columns(len(items))
+        for col, (label, value, sub, tone) in zip(cols, items):
+            kpi(col, label, value, sub, tone)
+        _knote()
 
 
 def strip(items):
@@ -1259,15 +1585,15 @@ PANEL_NOTES = {
     "r7": "Membandingkan biaya dan keterlambatan menurut jenis pengawalan. Cara baca: bandingkan antarjenis pengawalan. Catatan: hanya kapal berstatus Passed; kapal dialihkan atau diblokir tidak punya data pengawalan.",
     "e1": "Nilai aset yang berisiko per komoditas. Cara baca: batang lebih panjang = aset terpapar lebih besar (USD juta).",
     "e2": "Nilai aset berisiko per pelabuhan tujuan. Cara baca: sama seperti panel sebelumnya. Catatan: tujuan yang tidak teridentifikasi tidak ikut dihitung.",
-    "e3": "Aset berisiko pada tiap pasangan komoditas dan tujuan. Cara baca: lihat keterangan di tiap tab. Catatan: tujuan Hidden dan Global Port ditampilkan apa adanya.",
+    "e3": "Aset berisiko pada tiap pasangan komoditas dan tujuan. Cara baca: lihat keterangan di tiap tab. Catatan: tujuan yang disamarkan atau tidak jelas digabung menjadi 'Tidak teridentifikasi (Privat/Global)'.",
     "e4": "Aset berisiko menurut bendera kapal atau benua. Cara baca: label batang = USD juta (persen dari total). Catatan: mengikuti filter di atas.",
     "p1": "Pelabuhan di dataset yang berhasil dipetakan ke tujuan Hormuz. Cara baca: tab Import vs export membandingkan volume dagang; tab Port calls menunjukkan jumlah kunjungan kapal.",
     "p2": "Pola aktivitas pelabuhan per bulan. Cara baca: tab pertama membandingkan musim antar tahun; tab kedua melihat tren import dan export. Catatan: 2024 hanya sampai 27 Oktober, jadi Okt-Des tidak sebanding.",
     "p3": "10 pelabuhan dengan estimasi import + export (AIS) terbesar. Cara baca: biru = terpetakan ke tujuan Hormuz; abu-abu = pelabuhan konteks.",
-    "t1": "Jumlah kapal per hari terhadap rata-rata 7 hari dan baseline pra-krisis. Cara baca: garis di bawah baseline = lebih sepi dari normal; kembali ke baseline = pulih.",
+    "t1": "Jumlah kapal per hari terhadap rata-rata 7 hari dan kondisi normal sebelum krisis. Cara baca: garis di bawah garis kondisi normal = lebih sepi; kembali ke garis normal = pulih.",
     "t2": "Lalu lintas dan biaya atau pengalihan pada periode yang beririsan, per minggu. Cara baca: tiga grafik berbagi sumbu waktu, jadi baca ke bawah pada minggu yang sama.",
     "t3": "Sudut pandang tambahan atas lalu lintas. Cara baca: lihat keterangan di tiap tab.",
-    "t4": "Rentang hari berturut-turut saat rata-rata 7 hari di bawah {thr}% baseline. Cara baca: tiap baris = satu periode gangguan; makin tinggi ambang (diatur di filter), makin banyak periode yang muncul.",
+    "t4": "Rentang hari berturut-turut saat rata-rata 7 hari di bawah {thr}% dari biasanya. Cara baca: tiap baris = satu periode gangguan; makin tinggi batas (diatur di filter), makin banyak periode yang muncul.",
 }
 
 
@@ -1278,8 +1604,12 @@ def _note_html(sub):
     return t
 
 
+_PANEL_SEQ = [0]
+
+
 def panel(n, title, sub="", sim=False):
-    box = st.container(border=True)
+    _PANEL_SEQ[0] += 1
+    box = st.container(border=True, key=f"panel_{_PANEL_SEQ[0]}") if NEW_API else st.container(border=True)
     chip = '<span class="sim">Simulasi</span>' if sim else ""
     with box:
         st.markdown(
@@ -1291,15 +1621,13 @@ def panel(n, title, sub="", sim=False):
 
 
 def insight_card(title, rows):
-    section(title)
     if not rows:
-        st.info("Belum ada cukup data untuk menyusun temuan pada filter ini.")
-        return
-    body = "".join(
-        f'<div class="ins-row"><div class="ins-k">{html.escape(k)}</div><div class="ins-v">{html.escape(v)}</div></div>'
-        for k, v in rows
-    )
-    st.markdown(f'<div class="ins">{body}</div>', unsafe_allow_html=True)
+        body = '<div class="ins-v">Belum ada cukup data untuk menyusun temuan pada filter ini. Coba longgarkan filter.</div>'
+    else:
+        body = "".join(
+            f'<div class="ins-row"><div class="ins-k">{html.escape(k)}</div><div class="ins-v">{html.escape(v)}</div></div>'
+            for k, v in rows)
+    st.markdown(f'<div class="ins"><div class="ins-h">{html.escape(title)}</div>{body}</div>', unsafe_allow_html=True)
 
 
 def table_view(df, fname, label="Lihat tabel data"):
@@ -1315,7 +1643,7 @@ def table_view(df, fname, label="Lihat tabel data"):
 
 
 def dictionary(rows):
-    with st.expander("Kamus indikator & sumber mart"):
+    with st.expander("Kamus indikator & sumber data"):
         text_table(pd.DataFrame(rows))
 
 
@@ -1361,31 +1689,205 @@ def fk(tag, name):
     return f"{name}__{st.session_state.get('fr_' + tag, 0)}"
 
 
-def filter_footer(tag, active):
-    """Tombol atur ulang dan penanda jumlah filter aktif."""
-    n = sum(1 for a in active if a)
+def _fshadow():
+    return st.session_state.setdefault("_fshadow", {})
+
+
+def fget(tag, name, default):
+    """Pilihan terakhir pengguna. Tetap ada setelah pindah halaman (widget Streamlit dihapus saat tidak ditampilkan)."""
+    return _fshadow().get(f"{tag}.{name}.{st.session_state.get('fr_' + tag, 0)}", default)
+
+
+def fput(tag, name, val):
+    _fshadow()[f"{tag}.{name}.{st.session_state.get('fr_' + tag, 0)}"] = val
+    return val
+
+
+def fcur(tag, name, default):
+    """Nilai filter saat ini (dibaca sebelum widget-nya digambar, untuk menghitung pilihan yang tersedia)."""
+    k = fk(tag, name)
+    v = st.session_state[k] if k in st.session_state else fget(tag, name, default)
+    if name.endswith("_date") and not (isinstance(v, (tuple, list)) and len(v) == 2):
+        return default
+    return v
+
+
+NO_DATA = "\u2063"   # penanda tak terlihat; skrip di bawah memberi warna gelap pada baris yang bertanda ini
+_ND_RULES = []
+
+
+def _emit_nd_css():
+    """Cadangan tanpa skrip: warnai K opsi terakhir (opsi kosong selalu di bawah) pada dropdown filter yang sedang fokus.
+    Dinonaktifkan otomatis bila skrip pewarna berjalan (html[data-nd-js]), karena skrip lebih akurat saat mengetik."""
+    rules = [
+        f'html:not([data-nd-js]) body:has([class*="st-key-{n}__"] input:focus) [role="listbox"] [role="option"]:nth-last-child(-n+{k})'
+        '{background:#d6dce6 !important;color:#4b5563 !important;border:4px solid transparent !important;background-clip:padding-box !important;box-sizing:border-box !important;border-radius:13px !important}'
+        for n, k in _ND_RULES if k > 0]
+    _ND_RULES.clear()
+    if rules:
+        with (st.container(key="ndcss") if NEW_API else st.container()):
+            st.markdown("<style>" + "".join(rules) + "</style>", unsafe_allow_html=True)
+
+
+try:
+    import inspect
+    _MS_SELECT_ALL = "select_all" in inspect.signature(st.multiselect).parameters
+except Exception:
+    _MS_SELECT_ALL = False
+
+
+def w_multi(col, tag, name, label, options, avail=None, placeholder="Semua", default=None):
+    """Pilihan ganda. Kosong = semua. Pilihan yang pasti kosong diberi tanda dan diletakkan di bawah."""
+    cur = [x for x in fget(tag, name, default or []) if x in options]
+    opts, kw = list(options), {}
+    if avail is not None:
+        opts = [o for o in options if o in avail] + [o for o in options if o not in avail]
+        kw["format_func"] = lambda x: x if x in avail else f"{x}{NO_DATA}"
+        _ND_RULES.append((name, len([o for o in options if o not in avail and o not in cur])))
+    if NEW_API:
+        kw["placeholder"] = placeholder
+    if _MS_SELECT_ALL:
+        kw["select_all"] = False   # sembunyikan opsi bawaan "Select all"
+    v = col.multiselect(label, opts, default=cur, key=fk(tag, name), **kw)
+    return fput(tag, name, list(v))
+
+
+def w_select(col, tag, name, label, options, avail=None, radio=False, default=None):
+    cur = fget(tag, name, default if default in options else options[0])
+    idx = options.index(cur) if cur in options else 0
+    kw = {}
+    if avail is not None:
+        kw["format_func"] = lambda x: x if x in avail else f"{x}{NO_DATA}"
+    if radio:
+        v = col.radio(label, options, index=idx, key=fk(tag, name), horizontal=True, **kw)
+    else:
+        v = col.selectbox(label, options, index=idx, key=fk(tag, name), **kw)
+    return fput(tag, name, v)
+
+
+def _chip_text(label, vals):
+    vals = [str(v) for v in vals]
+    shown = ", ".join(vals[:2]) + (f" +{len(vals) - 2}" if len(vals) > 2 else "")
+    return f"{label}: {shown}"
+
+
+def fdeco():
+    """Aksen laut/kapal untuk kotak filter: kapal mini di kanan atas dan garis ombak di dasar."""
+    return ""   # aksen kapal di kotak filter dihapus; garis ombak di dasar tetap
+
+
+def filter_footer(tag, items, note=False):
+    """Tombol atur ulang dan daftar filter yang sedang mempersempit data. items: (nama, teks bila aktif atau None)."""
+    act = [f"{n}: {t}" if not t.startswith(n + ":") else t for n, t in items if t]
 
     def _reset():
         st.session_state["fr_" + tag] = st.session_state.get("fr_" + tag, 0) + 1
 
     box = st.container(key=f"ffoot_{tag}") if NEW_API else st.container()
     with box:
-        c1, c2 = st.columns([1, 1])
+        c1, c2 = st.columns([1, 4])
         kw = {"icon": ":material/restart_alt:"} if NEW_API else {}
         c1.button("Atur ulang filter", key=f"reset_{tag}", on_click=_reset, **kw)
-        c2.markdown(f'<span class="fchip on">{n} filter aktif</span>' if n else
-                    '<span class="fchip">Tidak ada filter aktif</span>', unsafe_allow_html=True)
+        if act:
+            c2.markdown('<div class="fchips">' + "".join(f'<span class="fchip on">{html.escape(a)}</span>' for a in act) + "</div>",
+                        unsafe_allow_html=True)
+        else:
+            c2.markdown('<div class="fchips"><span class="fchip">Semua data ditampilkan (belum ada filter yang digunakan)</span></div>',
+                        unsafe_allow_html=True)
+        st.markdown('<div class="fwave"></div>', unsafe_allow_html=True)
 
 
-def pick_range(col, label, series, key):
+def biz_filters(base, comm_src, has_detail, gran_default=None):
+    """Lima filter yang sama untuk halaman Biaya & Risiko dan Paparan Aset (tersimpan bersama)."""
+    T = "biz"
+    status_opts = sorted(base["transit_status_group"].dropna().unique().tolist())
+    comm_opts = sorted(comm_src["commodity_clean"].dropna().unique().tolist())
+    dest_opts = sorted(comm_src["destination_clean"].dropna().unique().tolist())
+    RR = ["Dialihkan", "Tidak dialihkan"]
+    full_rng = tuple(date_bounds(base["transit_date"]))
+    rr_str = lambda v: v[0] if isinstance(v, (list, tuple)) and len(v) == 1 else "Semua"
+
+    def sub(skip=None):
+        """Data dengan semua filter saat ini kecuali satu (untuk menghitung pilihan tersedia dan penyebab kosong)."""
+        g = lambda n, d: fcur(T, n, d)
+        return filter_frame(
+            base,
+            None if skip == "tanggal" else g("b_date", full_rng),
+            None if skip == "status" else g("b_status", []),
+            "Semua" if skip == "pengalihan" else rr_str(g("b_rr", [])),
+            None if (skip == "komoditas" or not has_detail) else g("b_comm", []),
+            None if (skip == "tujuan" or not has_detail) else g("b_dest", []))
+
+    av_status = set(sub("status")["transit_status_group"].unique())
+    av_comm = set(sub("komoditas")["commodity_clean"].unique()) if has_detail else None
+    av_dest = set(sub("tujuan")["destination_clean"].unique()) if has_detail else None
+    s_rr = sub("pengalihan")
+    av_rr = ({"Dialihkan"} if s_rr["is_rerouted"].any() else set()) | \
+            ({"Tidak dialihkan"} if (~s_rr["is_rerouted"]).any() else set())
+    with st.expander("Filter", expanded=True):
+        st.markdown('<div class="fscope"><span>Filter ini hanya berlaku di halaman Biaya &amp; Risiko Transit dan Paparan Aset &amp; Tujuan. Filter <b class="nd-sw">abu-abu</b> tidak dapat menghasilkan data.</span>' + fdeco() + '</div>', unsafe_allow_html=True)
+        c1, c2, c3 = st.columns([1.2, 1.3, 1.6])
+        drange = pick_range(c1, "Rentang tanggal", base["transit_date"], fk(T, "b_date"), T, "b_date")
+        sel_status = w_multi(c2, T, "b_status", "Status transit", status_opts, av_status, "Semua status")
+        sel_rr = w_multi(c3, T, "b_rr", "Status pengalihan rute", RR, av_rr, "Semua rute")
+        reroute = rr_str(sel_rr)
+        d1, d2, d3 = st.columns([1.2, 1.3, 1.6])
+        sel_comm = w_multi(d1, T, "b_comm", "Komoditas", comm_opts, av_comm, "Semua komoditas")
+        sel_dest = w_multi(d2, T, "b_dest", "Tujuan tercatat", dest_opts, av_dest, "Semua tujuan")
+        gran = None
+        if gran_default:
+            gran = w_select(d3, T, "b_gran", "Agregasi waktu (Hanya mengubah grafik, bukan angka).", ["Harian", "Mingguan", "Bulanan"], radio=True, default=gran_default)
+        if not has_detail:
+            st.caption("Filter komoditas dan tujuan baru memengaruhi panel 4. "
+                       "Siapkan tabel detail risiko agar berlaku ke semua panel (lihat docstring app.py).")
+        _emit_nd_css()
+        filter_footer(T, [
+            ("Tanggal", f"{drange[0]:%d/%m/%Y} sampai {drange[1]:%d/%m/%Y}" if drange is not None and tuple(drange) != full_rng else None),
+            ("Status", _chip_text("Status", sel_status) if sel_status else None),
+            ("Pengalihan", reroute if reroute != "Semua" else None),
+            ("Komoditas", _chip_text("Komoditas", sel_comm) if sel_comm else None),
+            ("Tujuan", _chip_text("Tujuan", sel_dest) if sel_dest else None)])
+    return dict(drange=drange, status=sel_status, reroute=reroute, comm=sel_comm, dest=sel_dest, gran=gran, sub=sub)
+
+
+def empty_by_filters(F, title="Belum ada data untuk kombinasi filter ini", ok=lambda x: not x.empty):
+    bad = [n for n in ("tanggal", "status", "pengalihan", "komoditas", "tujuan") if ok(F["sub"](n))]
+    empty_state("biz", title, [n.capitalize() for n in bad])
+
+
+def empty_state(tag, title, culprits, hint=""):
+    """Kartu penjelasan saat data kosong: alasan dan langkah berikutnya."""
+    if culprits:
+        why = ("Tidak ada data yang memenuhi semua pilihan Anda sekaligus. "
+               f"Penyebab utama: <b>{html.escape(' dan '.join(culprits))}</b>.")
+        step = (f"Ubah atau kosongkan filter <b>{html.escape(' / '.join(culprits))}</b>, "
+                "atau tekan <b>Atur ulang filter</b> untuk kembali ke semua data.")
+    else:
+        why = "Data memang belum tersedia untuk pilihan ini."
+        step = "Tekan <b>Atur ulang filter</b>. Bila tetap kosong, pilih <b>Muat ulang data</b> di menu samping."
+    st.markdown(html_block(f"""<div class="empty"><div class="empty-i">!</div><div>
+        <div class="empty-t">{html.escape(title)}</div><div class="empty-p">{why}</div>
+        <div class="empty-p"><b>Langkah selanjutnya:</b> {step}</div>{f'<div class="empty-p">{hint}</div>' if hint else ''}
+        </div></div>"""), unsafe_allow_html=True)
+
+
+
+def pick_range(col, label, series, key, tag=None, name=None):
     lo, hi = date_bounds(series)
     if lo is None:
         col.caption("Tanggal tidak tersedia")
         return None
-    v = col.date_input(label, value=(lo, hi), min_value=lo, max_value=hi, key=key)
+    cur = (lo, hi)
+    if tag:
+        c = fget(tag, name, cur)
+        if isinstance(c, (tuple, list)) and len(c) == 2:
+            cur = (min(max(c[0], lo), hi), min(max(c[1], lo), hi))
+    v = col.date_input(label, value=cur, min_value=lo, max_value=hi, key=key)
     if isinstance(v, (tuple, list)) and len(v) == 2:
-        return v
-    return (lo, hi)
+        if tag:
+            fput(tag, name, tuple(v))
+        return tuple(v)
+    return cur
 
 
 def filter_frame(df, drange, statuses, reroute, comms=None, dests=None):
@@ -1649,7 +2151,7 @@ def fig_seasonal(df):
         ))
     style(fig, height=320, legend=True)
     fig.update_xaxes(tickmode="array", tickvals=list(range(1, 13)), ticktext=MONTHS_ID)
-    fig.update_yaxes(tickformat="~s", title_text="Total port calls", rangemode="tozero")
+    fig.update_yaxes(tickformat="~s", title_text="Total kunjungan kapal", rangemode="tozero")
     return fig
 
 
@@ -1675,14 +2177,14 @@ def fig_traffic_main(t):
     fig.add_trace(go.Scatter(x=t["transit_date"], y=t["n_total"], name="Kapal per hari", mode="lines",
                              line=dict(color=BLUE_LIGHT, width=1.5),
                              hovertemplate="Kapal/hari: %{y:,.0f}<extra></extra>"))
-    fig.add_trace(go.Scatter(x=t["transit_date"], y=t["ma7"], name="Rata-rata 7 hari (MA-7)", mode="lines",
+    fig.add_trace(go.Scatter(x=t["transit_date"], y=t["ma7"], name="Rata-rata 7 hari", mode="lines",
                              line=dict(color=BLUE, width=2.5),
-                             hovertemplate="MA-7: %{y:,.1f}<extra></extra>"))
+                             hovertemplate="Rata-rata 7 hari: %{y:,.1f}<extra></extra>"))
     base_col = "pre_crisis_baseline_median" if t["pre_crisis_baseline_median"].notna().any() else "baseline_median"
     if t[base_col].notna().any():
-        fig.add_trace(go.Scatter(x=t["transit_date"], y=t[base_col], name="Median baseline pra-krisis",
+        fig.add_trace(go.Scatter(x=t["transit_date"], y=t[base_col], name="Median kondisi normal sebelum krisis",
                                  mode="lines", line=dict(color=MUTED, width=1.5, dash="dot"),
-                                 hovertemplate="Baseline: %{y:,.1f}<extra></extra>"))
+                                 hovertemplate="Kondisi normal: %{y:,.1f}<extra></extra>"))
     style(fig, height=340, legend=True, unified=True)
     fig.update_yaxes(title_text="Kapal per hari", rangemode="tozero")
     fig.update_xaxes(tickformat="%d %b %Y")
@@ -1716,9 +2218,9 @@ def fig_overlap_traffic(w):
                                line=dict(color=BLUE, width=2.5), marker=dict(size=7, line=dict(color=SURFACE, width=2)),
                                hovertemplate="Minggu %{x|%d %b %Y}<br>%{y:,.1f} kapal/hari<extra></extra>"))
     if w["baseline"].notna().any():
-        fig.add_trace(go.Scatter(x=w["minggu"], y=w["baseline"], mode="lines", name="Baseline pra-krisis",
+        fig.add_trace(go.Scatter(x=w["minggu"], y=w["baseline"], mode="lines", name="Kondisi normal (sebelum krisis)",
                                  line=dict(color=MUTED, width=1.5, dash="dot"),
-                                 hovertemplate="Baseline: %{y:,.1f}<extra></extra>"))
+                                 hovertemplate="Kondisi normal: %{y:,.1f}<extra></extra>"))
     return _overlap_style(fig, w, "Kapal/hari", ",.0f")
 
 
@@ -1737,12 +2239,12 @@ def fig_overlap_cost(w):
 
 def fig_baseline_pct(t, thr=None):
     fig = go.Figure(go.Scatter(
-        x=t["transit_date"], y=t["pct_of_pre_crisis_baseline"], mode="lines", name="% baseline pra-krisis",
+        x=t["transit_date"], y=t["pct_of_pre_crisis_baseline"], mode="lines", name="% dari biasanya",
         line=dict(color=BLUE, width=2.5),
-        hovertemplate="%{x|%d %b %Y}<br>%{y:,.1f}% dari baseline<extra></extra>",
+        hovertemplate="%{x|%d %b %Y}<br>%{y:,.1f}% dari biasanya<extra></extra>",
     ))
     fig.add_hline(y=100, line=dict(color=MUTED, width=1, dash="dot"))
-    fig.add_annotation(x=0, xref="paper", y=100, yref="y", text="Baseline pra-krisis = 100%",
+    fig.add_annotation(x=0, xref="paper", y=100, yref="y", text="Kondisi normal (sebelum krisis) = 100%",
                        showarrow=False, xanchor="left", yanchor="bottom", yshift=3,
                        font=dict(size=11, color=MUTED))
     if thr is not None:
@@ -1751,7 +2253,7 @@ def fig_baseline_pct(t, thr=None):
                            showarrow=False, xanchor="right", yanchor="top", yshift=-3,
                            font=dict(size=11, color=ORANGE))
     style(fig, height=300, legend=False)
-    fig.update_yaxes(title_text="% dari baseline", rangemode="tozero", ticksuffix="%")
+    fig.update_yaxes(title_text="% dari biasanya", rangemode="tozero", ticksuffix="%")
     fig.update_xaxes(tickformat="%d %b")
     return fig
 
@@ -1790,40 +2292,99 @@ def risk_hero_answer(kp, g):
         return "Pilih rentang dan filter di atas untuk melihat ringkasan biaya, pengalihan rute, dan aset berisiko."
 
 
+# (halaman, judul, pertanyaan, warna bar, warna ubin KPI, warna ikon): sama dengan nada kartu KPI
+HOME_CARDS = [
+    (1, "Biaya & Risiko Transit", "Berapa biaya transit, penalti pengalihan rute, dan keterlambatan?", "#f47230", "#fff0e6", "#ffe9db", "#c4500f"),
+    (2, "Paparan Aset & Tujuan", "Komoditas dan pelabuhan tujuan mana yang asetnya paling berisiko?", "#d92d20", "#fde8e6", "#fde3e0", "#c0281c"),
+    (3, "Aktivitas Pelabuhan", "Seberapa ramai pelabuhan di masa normal, sebagai pembanding?", "#00b894", "#e4f8f2", "#def5ee", "#0b8a6c"),
+    (4, "Lalu Lintas Hormuz", "Apakah jumlah kapal yang melintas turun dibanding biasanya?", "#257de0", "#e8f1fe", "#e3eefc", "#1f6fc9"),
+    (5, "Tata Kelola Data", "Apakah datanya lengkap dan dapat dipercaya?", "#0e3d7e", "#eef4fc", "#e8eefa", "#0e3d7e"),
+]
+
+
+
+def _go(i):
+    st.session_state["nav"] = i
+    st.session_state["_scroll_top"] = True
+
+def page_home(df_risk, df_trend, df_detail=None):
+    base = df_detail if df_detail is not None and not df_detail.empty else df_risk
+    kp = kpis(base)
+    t = df_trend.sort_values("transit_date") if not df_trend.empty else df_trend
+    pct = low_pct = low_day = None
+    last_day = None
+    if not t.empty:
+        last = t.iloc[-1]
+        pct = last.get("pct_of_pre_crisis_baseline")
+        last_day = last["transit_date"]
+        _, low_pct, low_day = low_periods(t, 50)
+
+    st.markdown(html_block(f"""
+        <div class="home-hero">
+          <div class="hh-t">
+            <div class="hh-e">Selamat datang</div>
+            <div class="hh-q">Seberapa besar risiko pelayaran di Selat Hormuz, dan apa dampaknya bagi kapal kita?</div>
+            <div class="hh-p">Dashboard ini merangkum biaya, aset berisiko, dan lalu lintas kapal di Selat Hormuz dalam bahasa sederhana. Mulai dari angka utama di bawah, lalu buka halaman yang Anda perlukan.</div>
+            <div class="hh-c"><span>{kp['transits']:,.0f} transit dianalisis</span><span class="w">Data risiko = skenario simulasi</span>
+              <span>Lalu lintas dari API publik</span></div>
+          </div>
+          <div class="hh-i">{_ship_svg(True, waves=False)}</div><div class="hh-w w1"></div><div class="hh-w w2"></div>
+        </div>"""), unsafe_allow_html=True)
+
+    kbox = st.container(border=True, key="panel_home_kpi") if NEW_API else st.container(border=True)
+    with kbox:
+        section("Angka utama", "Seluruh data, tanpa filter. Buka halaman terkait untuk menyaring dan melihat rinciannya.")
+        kpi_row([
+            ("Total aset berisiko", fmt_usd(kp["asset"]), "Dari nilai kapal + muatan kargo (data simulasi)", "bad"),
+            ("Total biaya transit", fmt_usd(kp["cost"]), f"{fmt_usd(kp['avg_cost'])} rata-rata per transit", "gold"),
+            ("Transit dialihkan", f"{kp['rerouted']:,.0f}", f"{kp['reroute_share']:.1f}% dari seluruh transit", "warm"),
+            ("Aktivitas lintasan kapal", "-" if pct is None or pd.isna(pct) else f"{pct:.1f}%",
+             _vs_normal(pct, last_day, True), "cool"),
+        ], wrap=False)
+
+    rows = [("Risiko", f"{kp['reroute_share']:.1f}% transit harus dialihkan rutenya, dengan aset berisiko sekitar {fmt_usd(kp['asset'])}."),
+            ("Biaya", f"Total biaya transit {fmt_usd(kp['cost'])}; penalti pengalihan rute saja {fmt_usd(kp['penalty'])}.")]
+    if pct is not None and not pd.isna(pct) and low_pct is not None:
+        rows.append(("Lalu lintas", f"Jumlah kapal terakhir {pct:.1f}% dari hari normal. Titik tersepi {low_pct:.1f}% "
+                                    f"pada {low_day:%d/%m/%Y}."))
+    insight_card("Gambaran singkat", rows)
+
+    nbox = st.container(border=True, key="panel_home_nav") if NEW_API else st.container(border=True)
+    with nbox:
+        section("Mau lihat apa?", "Pilih halaman sesuai pertanyaan Anda.")
+        cols = st.columns(3)
+        for k, (i, title, desc, *_c) in enumerate(HOME_CARDS):
+            box = cols[k % 3].container(border=True, key=f"homecard_{i}") if NEW_API else cols[k % 3].container(border=True)
+            with box:
+                st.markdown(f'<div class="hc"><div class="hc-t">{html.escape(title)}</div><div class="hc-d">{html.escape(desc)}</div>'
+                            f'<span class="hc-i"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" '
+                            f'stroke-linejoin="round">{NAV_ICONS[i]}</svg></span></div>', unsafe_allow_html=True)
+                st.button("Buka halaman  \u2192", key=f"home_go_{i}", on_click=_go, args=(i,))
+
+    steps = "".join(f'<div class="gs"><div class="gs-n">{n}</div><div><div class="gs-t">{html.escape(t_.split(". ", 1)[1])}</div>'
+                    f'<div class="gs-d">{html.escape(d_)}</div></div></div>' for n, (t_, d_) in enumerate(GUIDE_STEPS, 1))
+    st.markdown(f'<div class="ins"><div class="ins-h">Cara membaca dashboard</div><div class="gsw">{steps}</div></div>',
+                unsafe_allow_html=True)
+
+
+
 def page_risk(df_risk, df_dc, df_detail):
     has_detail = df_detail is not None
     base = df_detail if has_detail else df_risk
     if base.empty:
-        st.warning("Mart risiko kosong. Jalankan ETL dan refresh materialized view.")
+        st.warning("Data risiko belum tersedia. Jalankan pembaruan data (ETL), lalu tekan Muat ulang data.")
         return
 
     comm_src = df_detail if has_detail else df_dc
-    status_opts = sorted(base["transit_status_group"].dropna().unique().tolist())
-    gran_default = default_granularity(base)
-    with st.expander("Filter", expanded=True):
-        c1, c2, c3 = st.columns([1.2, 1.3, 1.6])
-        drange = pick_range(c1, "Rentang tanggal", base["transit_date"], fk("risk", "r_date"))
-        sel_status = c2.multiselect("Status transit", status_opts, default=status_opts, key=fk("risk", "r_status"))
-        reroute = c3.selectbox("Status pengalihan rute", ["Semua", "Dialihkan", "Tidak dialihkan"], key=fk("risk", "r_rr"))
-        d1, d2, d3 = st.columns([1.2, 1.3, 1.6])
-        sel_comm = d1.multiselect("Komoditas", sorted(comm_src["commodity_clean"].dropna().unique().tolist()),
-                                  key=fk("risk", "r_comm"))
-        sel_dest = d2.multiselect("Tujuan tercatat", sorted(comm_src["destination_clean"].dropna().unique().tolist()),
-                                  key=fk("risk", "r_dest"))
-        gran = d3.radio("Agregasi waktu", ["Harian", "Mingguan", "Bulanan"],
-                        index=["Harian", "Mingguan", "Bulanan"].index(gran_default), key=fk("risk", "r_gran"), horizontal=True)
-        if not has_detail:
-            st.caption("Mode fallback: filter komoditas dan tujuan hanya memengaruhi panel 4. "
-                       "Buat mart.mv_hormuz_risk_detail agar berlaku ke semua panel (lihat docstring app.py).")
-        filter_footer("risk", [
-            drange is not None and tuple(drange) != tuple(date_bounds(base["transit_date"])),
-            set(sel_status) != set(status_opts), reroute != "Semua", bool(sel_comm), bool(sel_dest)])
+    F = biz_filters(base, comm_src, has_detail, default_granularity(base))
+    drange, sel_status, reroute = F["drange"], F["status"], F["reroute"]
+    sel_comm, sel_dest, gran = F["comm"], F["dest"], F["gran"]
 
     f = filter_frame(base, drange, sel_status, reroute,
                      sel_comm if has_detail else None, sel_dest if has_detail else None)
     f_dc = filter_dc(df_dc, sel_status, sel_comm, sel_dest, reroute)
     if f.empty:
-        st.warning("Tidak ada data untuk kombinasi filter ini. Longgarkan filter.")
+        empty_by_filters(F)
         return
 
     kp = kpis(f)
@@ -1842,11 +2403,11 @@ def page_risk(df_risk, df_dc, df_detail):
     asset_delta = delta_pct(kp["asset"], pv.get("asset")) if kp_prev else ""
     period_txt = (f"{drange[0]:%d/%m/%Y} - {drange[1]:%d/%m/%Y}" if drange and len(drange) == 2 else "Semua periode")
     hero("Total aset berisiko", fmt_usd(kp["asset"]), f"{kp['transits']:,.0f} transit",
-         asset_delta or "Lambung kapal + kargo (skenario)",
+         asset_delta or "Dari nilai kapal + muatan kargo (data simulasi)",
          "Seberapa besar risiko di Selat Hormuz, dan apa yang perlu ditindaklanjuti?", "",
          risk_hero_answer(kp, g_hero) if g_hero is not None else risk_hero_answer(kp, None),
          [(f"Periode {period_txt}", False), ("Data skenario simulasi", True),
-          (f"{kp['rerouted']:,.0f} transit dialihkan", False)])
+          (f"{kp['rerouted']:,.0f} transit dialihkan", False)], tone="bad")
     kpi_row([
         ("Total biaya transit", fmt_usd(kp["cost"]),
          delta_pct(kp["cost"], pv.get("cost")) or f"{kp['transits']:,.0f} transit", ""),
@@ -1856,25 +2417,19 @@ def page_risk(df_risk, df_dc, df_detail):
          (f"{kp['reroute_share']:.1f}% dari transit | " + delta_pp(kp["reroute_share"], pv.get("reroute_share")))
          if kp_prev else f"{kp['reroute_share']:.1f}% dari transit", "warm"),
         ("Penalti pengalihan rute", fmt_usd(kp["penalty"]),
-         f"{fmt_usd(kp['penalty'] / kp['rerouted']) if kp['rerouted'] else '$0'} / transit dialihkan", "cool"),
-    ])
-    if kp_prev is None:
-        st.caption("Perbandingan dengan periode sebelumnya tampil bila ada data pada rentang tepat sebelum tanggal awal "
-                   "yang dipilih (periode sebelumnya = rentang dengan panjang sama).")
-    avg_pen = kp["penalty"] / kp["rerouted"] if kp["rerouted"] else 0.0
-    strip([
-        ("Hari keterlambatan", f"{kp['delay_days']:,.0f} hari (rata-rata {kp['avg_delay']:.2f}/transit)"),
+         f"{fmt_usd(kp['penalty'] / kp['rerouted']) if kp['rerouted'] else '$0'} / transit dialihkan", "bad"),
+    ], pills=[("Hari keterlambatan", f"{kp['delay_days']:,.0f} hari (rata-rata {kp['avg_delay']:.2f}/transit)"),
         ("Estimasi kargo", fmt_usd(kp["cargo"])),
         ("BBM ekstra", f"{kp['fuel']:,.1f} ton"),
         *([("Biaya asuransi", fmt_usd(float(f["total_insurance_cost_usd"].sum()))),
            ("Kenaikan premi rata-rata", f"{float(f['premium_wsum'].sum()) / kp['transits']:.1f}%")]
-          if has_detail and has_ext(f) and kp["transits"] else []),
-    ])
+          if has_detail and has_ext(f) and kp["transits"] else [])], pills_label="Lihat rincian keterlambatan, kargo, BBM, dan asuransi")
+    avg_pen = kp["penalty"] / kp["rerouted"] if kp["rerouted"] else 0.0
 
     ts = period_series(f, gran, ["total_transit_cost_usd", "total_reroute_penalty_usd", "total_extra_fuel_tonnes"])
     g = route_compare(f)
 
-    with panel(1, f"Tren total biaya transit ({gran.lower()})",
+    with panel(1, "Tren total biaya transit",
                PANEL_NOTES["r1"], sim=True):
         show(fig_cost_trend(ts, gran), key="r_p1")
         table_view(ts.rename(columns={"periode": "Periode"}), "tren_biaya_transit.csv")
@@ -1977,30 +2532,20 @@ def page_risk(df_risk, df_dc, df_detail):
 
 def page_exposure(df_dc, df_detail=None):
     if df_dc.empty:
-        st.warning("Mart tujuan & komoditas kosong.")
+        st.warning("Data tujuan dan komoditas belum tersedia. Jalankan pembaruan data, lalu tekan Muat ulang data.")
         return
     has_detail = df_detail is not None and not df_detail.empty
-    opts = dc_from_detail(df_detail) if has_detail else df_dc
-    with st.expander("Filter", expanded=True):
-        c0, c1, c2, c3, c4 = st.columns([1.3, 1.3, 1.3, 1.3, 1.1])
-        drange = None
-        if has_detail:
-            drange = pick_range(c0, "Rentang tanggal", df_detail["transit_date"], fk("exp", "e_date"))
-        else:
-            c0.caption("Rentang tanggal aktif setelah mart.mv_hormuz_risk_detail dibuat.")
-        status_opts = sorted(opts["transit_status_group"].dropna().unique().tolist())
-        sel_status = c1.multiselect("Status transit", status_opts, default=status_opts, key=fk("exp", "e_status"))
-        sel_comm = c2.multiselect("Komoditas", sorted(opts["commodity_clean"].dropna().unique().tolist()), key=fk("exp", "e_comm"))
-        sel_dest = c3.multiselect("Tujuan tercatat", sorted(opts["destination_clean"].dropna().unique().tolist()),
-                                  key=fk("exp", "e_dest"))
-        reroute = c4.selectbox("Status pengalihan rute", ["Semua", "Dialihkan"], key=fk("exp", "e_rr"))
-        filter_footer("exp", [
-            drange is not None and tuple(drange) != tuple(date_bounds(df_detail["transit_date"])),
-            set(sel_status) != set(status_opts), bool(sel_comm), bool(sel_dest), reroute != "Semua"])
-    base_dc = dc_from_detail(filter_frame(df_detail, drange, None, "Semua")) if has_detail else df_dc
-    f = filter_dc(base_dc, sel_status, sel_comm, sel_dest, reroute)
+    if not has_detail:
+        st.warning("Tabel detail risiko belum tersedia, jadi filter bersama belum bisa dipakai. Jalankan pembaruan data (ETL), lalu tekan Muat ulang data.")
+        return
+    F = biz_filters(df_detail, df_detail, True)
+    drange, sel_status, reroute = F["drange"], F["status"], F["reroute"]
+    sel_comm, sel_dest = F["comm"], F["dest"]
+    fd0 = filter_frame(df_detail, drange, sel_status, reroute, sel_comm, sel_dest)
+    f = dc_from_detail(fd0) if not fd0.empty else dc_from_detail(df_detail).iloc[0:0]
     if f.empty or f["total_asset_at_risk_usd"].sum() <= 0:
-        st.warning("Tidak ada data aset berisiko pada filter ini.")
+        empty_by_filters(F, "Belum ada aset berisiko untuk kombinasi filter ini",
+                         ok=lambda x: not x.empty and x["total_asset_at_risk_usd"].sum() > 0)
         return
 
     total_asset = float(f["total_asset_at_risk_usd"].sum())
@@ -2011,12 +2556,11 @@ def page_exposure(df_dc, df_detail=None):
     comm = by_dim(f, "commodity_clean").sort_values("total_asset_at_risk_usd", ascending=False)
 
     kpi_row([
-        ("Total aset berisiko", fmt_usd(total_asset), "Pada filter aktif", "cool"),
+        ("Total aset berisiko", fmt_usd(total_asset), "Pada filter aktif", "bad"),
         ("Komoditas teratas", str(comm.iloc[0]["commodity_clean"]),
          f"{comm.iloc[0]['total_asset_at_risk_usd'] / total_asset * 100:.1f}% dari total aset", ""),
-        ("Aset pada tujuan tidak teridentifikasi", f"{asset_unid:.1f}%", "Hidden / Global Port", "warm"),
-    ])
-    strip([("Transit dengan tujuan teridentifikasi", f"{tr_ident:.1f}%")])
+        ("Aset pada tujuan tidak teridentifikasi", f"{asset_unid:.1f}%", "Tujuan disamarkan/tidak dijelaskan", "warm"),
+    ], pills=[("Transit dengan tujuan teridentifikasi", f"{tr_ident:.1f}%")], pills_label="Lihat rincian identifikasi tujuan")
 
     with panel(1, "Aset berisiko per komoditas", PANEL_NOTES["e1"], sim=True):
         show(fig_hbar(comm["commodity_clean"], comm["total_asset_at_risk_usd"] / 1e6,
@@ -2072,7 +2616,7 @@ def page_exposure(df_dc, df_detail=None):
          "Sumber": "mart.mv_hormuz_risk_detail"},
         {"Indikator": "Aset berisiko", "Rumus / aturan": "SUM(total_asset_at_risk_usd) per komoditas / tujuan; bila mart detail ada, difilter menurut tanggal",
          "Sumber": "mart.mv_hormuz_risk_detail (cadangan: mv_hormuz_destination_commodity_risk)"},
-        {"Indikator": "Tujuan teridentifikasi", "Rumus / aturan": "Tujuan selain Hidden, Hidden/Private, Global Port",
+        {"Indikator": "Tujuan teridentifikasi", "Rumus / aturan": "Tujuan selain kategori Tidak teridentifikasi (Privat/Global) (Hidden, Hidden/Private, Global Port, tidak jelas)",
          "Sumber": "mart.mv_hormuz_destination_commodity_risk"},
     ])
 
@@ -2121,67 +2665,82 @@ def ports_insights(df, df_map=None):
     ]
 
 
-def page_ports(df_map):
+def _mapped_pills(df_map):
+    """Pill rincian pelabuhan terpetakan Hormuz (ditampilkan di expander rincian KPI bagian atas halaman)."""
+    if df_map is None or df_map.empty:
+        return []
+    return [("Kunjungan kapal (terpetakan)", f"{df_map['total_portcalls'].sum():,.0f}"),
+            ("Perkiraan impor (terpetakan)", fmt_compact(df_map["total_import"].sum())),
+            ("Perkiraan ekspor (terpetakan)", fmt_compact(df_map["total_export"].sum())),
+            ("Kapal tanker (terpetakan)", f"{df_map['tanker_portcalls'].sum():,.0f}")]
 
-    st.markdown("##### Pelabuhan tujuan yang terpetakan ke transit Hormuz")
+
+def _ports_mapped(df_map):
     if df_map.empty:
         st.info("Belum ada pelabuhan terpetakan.")
-    else:
-        kpi_row([
-            ("Port calls (terpetakan)", f"{df_map['total_portcalls'].sum():,.0f}", "Baseline historis", "cool"),
-            ("Estimasi import (AIS)", fmt_compact(df_map["total_import"].sum()), "Bukan data bea cukai", "cool"),
-            ("Estimasi export (AIS)", fmt_compact(df_map["total_export"].sum()), "Bukan data bea cukai", "good"),
-        ])
-        strip([("Tanker calls", f"{df_map['tanker_portcalls'].sum():,.0f}")])
-        with panel(1, "Pelabuhan terpetakan", PANEL_NOTES["p1"]):
-            tab_a, tab_b = st.tabs(["Import vs export", "Port calls"])
-            with tab_a:
-                show(fig_import_export_ports(df_map), key="p_p1")
-            with tab_b:
-                d = df_map.sort_values("total_portcalls", ascending=False)
-                show(fig_hbar(d["destination_clean"], d["total_portcalls"], "%{y}<br>%{x:,.0f} port calls",
-                              xtitle="Port calls", texts=[fmt_compact(v) for v in d["total_portcalls"]],
-                              height=max(220, 56 * len(d) + 90)), key="p_p2")
-            table_view(df_map, "pelabuhan_terpetakan.csv")
+        return
+    with panel(3, "Pelabuhan terpetakan", PANEL_NOTES["p1"]):
+        tab_a, tab_b = st.tabs(["Impor vs ekspor", "Kunjungan kapal"])
+        with tab_a:
+            show(fig_import_export_ports(df_map), key="p_p1")
+        with tab_b:
+            d = df_map.sort_values("total_portcalls", ascending=False)
+            show(fig_hbar(d["destination_clean"], d["total_portcalls"], "%{y}<br>%{x:,.0f} kunjungan kapal",
+                          xtitle="Kunjungan kapal", texts=[fmt_compact(v) for v in d["total_portcalls"]],
+                          height=max(220, 56 * len(d) + 90)), key="p_p2")
+        table_view(df_map, "pelabuhan_terpetakan.csv")
 
-    st.markdown("##### Aktivitas bulanan 2019-2024")
+
+def page_ports(df_map):
     years_avail = [2024, 2023, 2022, 2021, 2020, 2019]
     with st.expander("Filter", expanded=True):
+        st.markdown('<div class="fscope"><span>Filter ini hanya berlaku di halaman Aktivitas pelabuhan.</span>' + fdeco() + '</div>', unsafe_allow_html=True)
         f1, f2, f3, f4 = st.columns([1.4, 1.3, 1.3, 1])
-        sel_years = f1.multiselect("Tahun", years_avail, default=[2024, 2023], key=fk("port", "p_years"))
-        df = load_monthly_ports(tuple(sel_years))
+        sel_years = w_multi(f1, "port", "p_years", "Tahun", years_avail, None, "Semua tahun")
+        df = load_monthly_ports(tuple(sel_years or years_avail))
         countries = sorted(df["country"].dropna().unique().tolist()) if not df.empty else []
-        sel_c = f2.multiselect("Negara", countries, key=fk("port", "p_country"))
+        sel_c = w_multi(f2, "port", "p_country", "Negara", countries, None, "Semua negara")
         if sel_c and not df.empty:
             df = df[df["country"].isin(sel_c)]
         ports = sorted(df["portname"].dropna().unique().tolist()) if not df.empty else []
-        sel_p = f3.multiselect("Pelabuhan", ports, key=fk("port", "p_port"))
+        sel_p = w_multi(f3, "port", "p_port", "Pelabuhan", ports, None, "Semua pelabuhan")
         if sel_p and not df.empty:
             df = df[df["portname"].isin(sel_p)]
-        only_map = f4.checkbox("Hanya terpetakan Hormuz", value=False, key=fk("port", "p_only"))
+        f4.markdown('<span class="chkpad"></span>', unsafe_allow_html=True)
+        only_map = f4.checkbox("Hanya terpetakan Hormuz", value=bool(fget("port", "p_only", False)), key=fk("port", "p_only"))
+        fput("port", "p_only", only_map)
+        n_map = int(df["is_hormuz_mapped_port"].sum()) if (not df.empty and "is_hormuz_mapped_port" in df.columns) else 0
         if only_map and not df.empty:
             df = df[df["is_hormuz_mapped_port"]]
         filter_footer("port", [
-            set(sel_years) != {2024, 2023}, bool(sel_c), bool(sel_p), only_map])
+            ("Tahun", _chip_text("Tahun", sel_years) if sel_years and set(sel_years) != set(years_avail) else None),
+            ("Negara", _chip_text("Negara", sel_c) if sel_c else None),
+            ("Pelabuhan", _chip_text("Pelabuhan", sel_p) if sel_p else None),
+            ("Pilihan", "hanya pelabuhan terpetakan Hormuz" if only_map else None)])
+
     if df.empty:
-        st.info("Tidak ada data aktivitas pelabuhan untuk filter aktif.")
+        st.markdown("##### Aktivitas pelabuhan")
+        empty_state("port", "Belum ada aktivitas pelabuhan untuk pilihan ini",
+                    (["Hanya terpetakan Hormuz"] if only_map and n_map == 0 else []) or (["Pelabuhan"] if sel_p else []))
+        _ports_mapped(df_map)
         return
 
     kpi_row([
-        ("Total port calls", f"{df['total_portcalls'].sum():,.0f}", "Seluruh jenis kapal", "cool"),
-        ("Cargo calls", f"{df['cargo_portcalls'].sum():,.0f}", "Kapal kargo", "cool"),
-        ("Estimasi volume perdagangan", fmt_compact(df["total_trade_volume"].sum()), "Import + export (AIS)", "good"),
-    ])
-    strip([("Container calls", f"{df['container_portcalls'].sum():,.0f}")])
+        ("Total kunjungan kapal", f"{df['total_portcalls'].sum():,.0f}", "Seluruh jenis kapal", "cool"),
+        ("Kunjungan kapal kargo", f"{df['cargo_portcalls'].sum():,.0f}", "Kapal kargo", "cool"),
+        ("Perkiraan volume perdagangan", fmt_compact(df["total_trade_volume"].sum()), "Impor + ekspor (sinyal kapal)", "good"),
+    ], title="Aktivitas pelabuhan",
+        pills=[("Kunjungan kapal kontainer", f"{df['container_portcalls'].sum():,.0f}")] + _mapped_pills(df_map),
+        pills_label="Lihat rincian kunjungan kapal")
 
-    with panel(2, "Pola bulanan", PANEL_NOTES["p2"]):
-        tab_a, tab_b = st.tabs(["Port calls per tahun (musiman)", "Import & export bulanan"])
+    with panel(1, "Pola bulanan", PANEL_NOTES["p2"]):
+        tab_a, tab_b = st.tabs(["Kunjungan kapal per tahun (musiman)", "Impor & ekspor bulanan"])
         with tab_a:
             show(fig_seasonal(df), key="p_p3")
         with tab_b:
             show(fig_import_export_trend(df), key="p_p5")
 
-    with panel(3, "10 pelabuhan teratas menurut volume perdagangan",
+    with panel(2, "10 pelabuhan teratas menurut volume perdagangan",
                PANEL_NOTES["p3"]):
         legend_chips([(BLUE, "Terpetakan ke tujuan Hormuz"), (DEEMPH, "Pelabuhan konteks")])
         top = (df.groupby(["portid", "portname", "country", "is_hormuz_mapped_port"], as_index=False)
@@ -2190,8 +2749,9 @@ def page_ports(df_map):
         show(fig_hbar(top["portname"], top["total_trade_volume"], "%{y}<br>Volume: %{x:,.0f}",
                       colors=[BLUE if m else DEEMPH for m in top["is_hormuz_mapped_port"]],
                       texts=[fmt_compact(v) for v in top["total_trade_volume"]],
-                      xtitle="Estimasi volume", height=max(220, 44 * len(top) + 90)), key="p_p4")
+                      xtitle="Perkiraan volume", height=max(220, 44 * len(top) + 90)), key="p_p4")
         table_view(top, "top_pelabuhan.csv", "Lihat tabel 10 pelabuhan teratas")
+    _ports_mapped(df_map)
     insight_card("Temuan & rekomendasi", ports_insights(df, df_map))
     dictionary([
         {"Indikator": "Port calls & estimasi import/export",
@@ -2202,23 +2762,39 @@ def page_ports(df_map):
     ])
 
 
+def _vs_normal(pct, day, strong):
+    """Keterangan KPI: perbandingan dengan hari normal (normal = 100%)."""
+    if pct is None or pd.isna(pct):
+        return "dari hari normal"
+    d = f"{day:%d/%m/%Y}" if day is not None and pd.notna(day) else "-"
+    diff = 100 - float(pct)
+    if diff > 0:
+        return f"dari hari normal (turun {diff:.1f}%, per {d})"
+    return f"dari hari normal (naik {abs(diff):.1f}%, lebih ramai, per {d})"
+
+
 def page_traffic(df_trend, df_risk=None):
     if df_trend.empty:
-        st.warning("Mart tren kosong.")
+        st.warning("Data lalu lintas belum tersedia. Jalankan pembaruan data, lalu tekan Muat ulang data.")
         return
+    full_rng = tuple(date_bounds(df_trend["transit_date"]))
     with st.expander("Filter", expanded=True):
+        st.markdown('<div class="fscope"><span>Filter ini hanya berlaku di halaman Lalu lintas Hormuz.</span>' + fdeco() + '</div>', unsafe_allow_html=True)
         c1, c2, c3 = st.columns([1.5, 1.5, 2.5])
-        drange = pick_range(c1, "Rentang tanggal chokepoint", df_trend["transit_date"], fk("traf", "t_date"))
-        thr = c2.slider("Ambang peringatan (% baseline)", 10, 100, 50, 5, key=fk("traf", "t_thr"))
-        c3.caption("MA-7 = rata-rata bergerak 7 hari. Baseline = median lalu lintas sebelum krisis. "
-                   "Ambang dipakai untuk menandai hari yang jauh lebih sepi dari normal.")
+        drange = pick_range(c1, "Rentang tanggal lalu lintas", df_trend["transit_date"], fk("traf", "t_date"), "traf", "t_date")
+        thr = c2.slider("Batas dianggap sepi (% dari biasanya)", 10, 100, int(fget("traf", "t_thr", 50)), 5, key=fk("traf", "t_thr"))
+        fput("traf", "t_thr", thr)
+        c3.caption("Hari dianggap sepi bila jumlah kapal (rata-rata 7 hari) di bawah persen ini dari kondisi normal sebelum krisis. "
+                   "Batas hanya memengaruhi tabel periode sepi dan garis batas pada grafik.")
         filter_footer("traf", [
-            drange is not None and tuple(drange) != tuple(date_bounds(df_trend["transit_date"])), thr != 50])
+            ("Tanggal", f"{drange[0]:%d/%m/%Y} sampai {drange[1]:%d/%m/%Y}" if drange is not None and tuple(drange) != full_rng else None),
+            ("Batas sepi", f"{thr}% dari biasanya" if thr != 50 else None)])
     t = df_trend
     if drange:
         t = t[(t["transit_date"].dt.date >= drange[0]) & (t["transit_date"].dt.date <= drange[1])]
     if t.empty:
-        st.warning("Tidak ada data pada rentang tanggal ini.")
+        empty_state("traf", "Belum ada data lalu lintas pada rentang tanggal ini", ["Tanggal"],
+                    f"Data lalu lintas tersedia {full_rng[0]:%d/%m/%Y} sampai {full_rng[1]:%d/%m/%Y}.")
         return
     t = t.sort_values("transit_date")
     last = t.iloc[-1]
@@ -2227,20 +2803,17 @@ def page_traffic(df_trend, df_risk=None):
 
     kpi_row([
         ("Rata-rata kapal per hari", f"{t['n_total'].mean():.1f}", "Semua tipe kapal", "cool"),
-        ("% baseline pra-krisis", "-" if pd.isna(pct) else f"{pct:.1f}%", f"Per {last['transit_date']:%d/%m/%Y}", "warm"),
-        ("MA-7 terendah", "-" if low_pct is None else f"{low_pct:.1f}%",
-         "% baseline" if low_day is None else f"% baseline, {low_day:%d/%m/%Y}", "warm"),
-    ])
-    strip([
-        ("Tanker per hari", f"{t['n_tanker'].mean():.1f}"),
+        ("Aktivitas lintasan kapal", "-" if pd.isna(pct) else f"{pct:.1f}%", _vs_normal(pct, last["transit_date"], True), "warm"),
+        ("Titik tersepi (rata-rata mingguan)", "-" if low_pct is None else f"{low_pct:.1f}%",
+         _vs_normal(low_pct, low_day, False), "warm"),
+    ], pills=[("Tanker per hari", f"{t['n_tanker'].mean():.1f}"),
         ("Kargo per hari", f"{t['n_cargo'].mean():.1f}"),
-        ("MA-7 terakhir", "-" if pd.isna(last["ma7"]) else f"{last['ma7']:.1f}"),
+        ("Rata-rata 7 hari terakhir", "-" if pd.isna(last["ma7"]) else f"{last['ma7']:.1f}"),
         *([("Hari di bawah ambang", f"{int((t['pct_of_pre_crisis_baseline'] < thr).sum())} dari "
                                     f"{int(t['pct_of_pre_crisis_baseline'].notna().sum())} hari")]
-          if t["pct_of_pre_crisis_baseline"].notna().any() else []),
-    ])
+          if t["pct_of_pre_crisis_baseline"].notna().any() else [])], pills_label="Lihat rincian aktivitas lintasan kapal")
 
-    with panel(1, "Kapal per hari vs rata-rata 7 hari dan baseline",
+    with panel(1, "Kapal per hari vs rata-rata 7 hari dan kondisi normal",
                PANEL_NOTES["t1"]):
         show(fig_traffic_main(t), key="t_p1")
 
@@ -2252,8 +2825,9 @@ def page_traffic(df_trend, df_risk=None):
                 st.info("Rentang data risiko dan data lalu lintas tidak beririsan.")
             else:
                 w, lo, hi = ov
-                st.caption(f"Periode beririsan: {lo:%d/%m/%Y} sampai {hi:%d/%m/%Y}. Minggu pertama dan terakhir bisa tidak penuh. "
-                           "Dibaca sebagai pola berdampingan, bukan sebab-akibat.")
+                st.markdown(f'<div class="ps">Periode beririsan: {lo:%d/%m/%Y} sampai {hi:%d/%m/%Y}. '
+                            '<b>Catatan:</b> minggu pertama dan terakhir bisa tidak penuh. Dibaca sebagai pola berdampingan, bukan sebab-akibat.</div>',
+                            unsafe_allow_html=True)
                 st.markdown("**Kapal per hari** (rata-rata mingguan, data API)")
                 show(fig_overlap_traffic(w), key="t_ov1")
                 st.markdown("**Porsi transit dialihkan** (% dari transit per minggu)")
@@ -2265,28 +2839,28 @@ def page_traffic(df_trend, df_risk=None):
                                f'<div class="ins-v">{html.escape(v)}</div></div>' for k, v in rows)
                 st.markdown(f'<div class="ins">{body}</div>', unsafe_allow_html=True)
                 table_view(w.rename(columns={"minggu": "Minggu", "kapal": "Kapal per hari (rata-rata)",
-                                             "baseline": "Baseline", "transits": "Transit", "rer": "Transit dialihkan",
+                                             "baseline": "Kondisi normal", "transits": "Transit", "rer": "Transit dialihkan",
                                              "cost": "Total biaya (USD)", "reroute_pct": "Porsi dialihkan (%)"}),
                            "lalu_lintas_vs_biaya_mingguan.csv")
 
     with panel(3, "Telaah lebih lanjut", PANEL_NOTES["t3"]):
         has_types = any(c in t.columns and t[c].notna().any()
                         for c in ["n_container", "n_dry_bulk", "n_general_cargo", "n_roro"])
-        tabs = st.tabs(["% terhadap baseline", "Komposisi tanker vs kargo"] + (["Tipe kapal kargo"] if has_types else []))
+        tabs = st.tabs(["% terhadap kondisi normal", "Komposisi tanker vs kargo"] + (["Tipe kapal kargo"] if has_types else []))
         with tabs[0]:
             if t["pct_of_pre_crisis_baseline"].notna().any():
-                st.caption("Di bawah 100% = lebih sepi dari kondisi normal. Baseline = median kapal per hari sebelum awal krisis "
+                st.caption("Di bawah 100% = lebih sepi dari kondisi normal. Biasanya = median kapal per hari sebelum awal krisis "
                            "(dihitung di mart dari data yang dimuat).")
                 show(fig_baseline_pct(t, thr), key="t_p2")
             else:
                 st.info("pre_crisis_baseline_median kosong (NULL) di mart, jadi persentasenya tidak bisa dihitung. Periksa kunci preCrisisBaselineMedian pada payload API.")
         with tabs[1]:
-            st.caption("n_total = n_tanker + n_cargo.")
+            st.caption("Total kapal = kapal tanker + kapal kargo.")
             show(fig_traffic_mix(t), key="t_p3")
         for tab_cargo in tabs[2:]:
           with tab_cargo:
             if has_types:
-                st.caption("Rincian n_cargo menurut tipe kapal (hitungan bersarang, tidak dijumlah dengan n_tanker).")
+                st.caption("Rincian kapal kargo menurut jenisnya. Jangan dijumlahkan dengan kapal tanker, karena sudah termasuk dalam kapal kargo.")
                 show(fig_cargo_types(t), key="t_p5")
                 names = [("n_container", "Kontainer"), ("n_dry_bulk", "Curah kering"),
                          ("n_general_cargo", "Kargo umum"), ("n_roro", "Ro-Ro")]
@@ -2302,23 +2876,23 @@ def page_traffic(df_trend, df_risk=None):
     with panel(4, "Periode lalu lintas di bawah ambang",
                PANEL_NOTES["t4"].format(thr=thr)):
         if low_pct is None:
-            st.info("MA-7 atau baseline belum tersedia. Muat data API dan segarkan mart tren.")
+            st.info("Rata-rata 7 hari atau kondisi normal belum tersedia. Muat ulang data setelah data API terisi.")
         elif periods.empty:
-            st.success(f"Tidak ada periode di bawah {thr}% baseline. MA-7 terendah {low_pct:.1f}% "
+            st.success(f"Tidak ada periode di bawah {thr}% dari biasanya. Titik tersepi (rata-rata mingguan) {low_pct:.1f}% "
                        f"pada {low_day:%d/%m/%Y}.")
         else:
             table(periods)
-    table_view(trend_display(t), "tren_chokepoint.csv", "Lihat tabel lengkap")
+        table_view(trend_display(t), "tren_chokepoint.csv", "Lihat tabel data")
 
     insight_card("Temuan & rekomendasi", traffic_insights(t))
     dictionary([
-        {"Indikator": "n_total, n_tanker, n_cargo", "Rumus / aturan": "Hitungan bersarang per hari (n_total = n_tanker + n_cargo)",
+        {"Indikator": "Jumlah kapal per hari (total, tanker, kargo)", "Rumus / aturan": "Total kapal = kapal tanker + kapal kargo, dihitung per hari",
          "Sumber": "mart.mv_hormuz_daily_transit_trend"},
-        {"Indikator": "MA-7 & baseline", "Rumus / aturan": "Rata-rata 7 hari dan median baseline pra-krisis",
+        {"Indikator": "Rata-rata 7 hari dan kondisi normal", "Rumus / aturan": "Rata-rata jumlah kapal 7 hari terakhir, dan median jumlah kapal harian sebelum krisis",
          "Sumber": "mart.mv_hormuz_daily_transit_trend"},
-        {"Indikator": "% baseline pra-krisis", "Rumus / aturan": "n_total / pre_crisis_baseline_median x 100 (di bawah 100% = lebih sepi dari normal)",
+        {"Indikator": "Aktivitas lintasan kapal", "Rumus / aturan": "Jumlah kapal hari itu dibagi median jumlah kapal harian sebelum krisis, dikali 100 (di bawah 100% = lebih sepi dari normal)",
          "Sumber": "mart.mv_hormuz_daily_transit_trend"},
-        {"Indikator": "Tipe kapal kargo", "Rumus / aturan": "n_container, n_dry_bulk, n_general_cargo, n_roro (rincian n_cargo)",
+        {"Indikator": "Jenis kapal kargo", "Rumus / aturan": "Kontainer, curah kering, kargo umum, dan Ro-Ro (rincian dari kapal kargo)",
          "Sumber": "mart.mv_hormuz_daily_transit_trend"},
     ])
 
@@ -2326,10 +2900,10 @@ def page_traffic(df_trend, df_risk=None):
 KPI_GROUPS = [
     ("Biaya & Risiko Transit", ["Total biaya transit", "Rata-rata biaya per transit", "Transit dialihkan", "Total aset berisiko"]),
     ("Paparan Aset & Tujuan", ["Komoditas teratas", "Aset pada tujuan tidak teridentifikasi"]),
-    ("Aktivitas Pelabuhan", ["Port calls (terpetakan)", "Estimasi import (AIS)", "Estimasi export (AIS)",
-                             "Total port calls", "Cargo calls", "Estimasi volume perdagangan"]),
-    ("Lalu Lintas Hormuz", ["Rata-rata kapal per hari", "% baseline pra-krisis", "MA-7 terendah"]),
-    ("Tata Kelola Data", ["Objek terverifikasi", "Baris sumber (stg transit)", "Baris ditolak (stg_rejected)"]),
+    ("Aktivitas Pelabuhan", ["Kunjungan kapal (terpetakan)", "Perkiraan impor (sinyal kapal)", "Perkiraan ekspor (sinyal kapal)",
+                             "Total kunjungan kapal", "Kunjungan kapal kargo", "Perkiraan volume perdagangan"]),
+    ("Lalu Lintas Hormuz", ["Rata-rata kapal per hari", "Aktivitas lintasan kapal", "Titik tersepi (rata-rata mingguan)"]),
+    ("Tata Kelola Data", ["Tabel data yang aktif", "Jumlah data mentah", "Data yang ditolak"]),
 ]
 
 GLOSSARY = [
@@ -2337,10 +2911,10 @@ GLOSSARY = [
     ("Dialihkan (Rerouted)", "Transit yang rutenya dialihkan sehingga ada penalti, keterlambatan, dan bahan bakar tambahan."),
     ("Tertahan (Blocked/Waiting)", "Kapal yang menunggu atau berlabuh di luar selat dan belum melintas."),
     ("MA-7", "Rata-rata bergerak 7 hari dari jumlah kapal harian. Meredam hari yang kebetulan kosong atau melonjak."),
-    ("Baseline pra-krisis", "Median jumlah kapal harian sebelum 1 Maret 2026. Dipakai sebagai pembanding kondisi normal."),
-    ("Ambang peringatan", "Batas persen baseline yang diatur lewat slider di halaman Lalu Lintas Hormuz. Hari atau periode di bawahnya ditandai."),
+    ("Kondisi normal (sebelum krisis)", "Median jumlah kapal harian sebelum 1 Maret 2026. Dipakai sebagai pembanding kondisi normal."),
+    ("Ambang peringatan", "Batas persen dari jumlah biasanya yang diatur lewat slider di halaman Lalu Lintas Hormuz. Hari atau periode di bawahnya ditandai."),
     ("Port call", "Satu kunjungan kapal ke pelabuhan."),
-    ("AIS", "Sistem identifikasi otomatis kapal. Estimasi import dan export dari AIS bukan data bea cukai resmi."),
+    ("AIS", "Sistem identifikasi otomatis kapal. Estimasi import dan export dari AIS bukan data bea cukai."),
     ("Tujuan Hidden / Global Port", "Tujuan yang disamarkan atau berupa wilayah luas, sehingga tidak bisa dipetakan ke satu pelabuhan."),
     ("stg, cln, dw, mart", "Lapisan database: staging (data mentah), cleansed (sudah dibersihkan), data warehouse (model bintang), "
                            "dan mart (ringkasan siap pakai untuk dashboard)."),
@@ -2353,8 +2927,8 @@ LIMITS = [
     ("Status pengawalan tidak lengkap", "Hanya tercatat untuk kapal yang lolos. Kapal dialihkan dan tertahan tidak punya status pengawalan, "
                                         "dan sebagian kapal lolos juga kosong."),
     ("Tujuan tidak selalu teridentifikasi", "Tujuan Hidden dan Global Port tidak dapat dipetakan ke pelabuhan, jadi tidak ikut peringkat pelabuhan."),
-    ("Baseline pelabuhan berakhir 27/10/2024", "Data aktivitas pelabuhan tidak beririsan dengan data Hormuz 2026. Dipakai sebagai kondisi normal, bukan kondisi krisis."),
-    ("Baseline pra-krisis singkat", "Data API mulai 23/11/2025, sehingga baseline pra-krisis dihitung dari sekitar 3 bulan data saja."),
+    ("Data pelabuhan berakhir 27/10/2024", "Data aktivitas pelabuhan tidak beririsan dengan data Hormuz 2026. Dipakai sebagai kondisi normal, bukan kondisi krisis."),
+    ("Kondisi normal (sebelum krisis) singkat", "Data API mulai 23/11/2025, sehingga kondisi normal sebelum krisis dihitung dari sekitar 3 bulan data saja."),
     ("Rincian tipe kapal kargo tidak tersedia", "API riwayat hanya berisi total, tanker, dan kargo. Rincian kontainer, curah kering, kargo umum, dan Ro-Ro tidak ada."),
 ]
 
@@ -2400,7 +2974,7 @@ def page_help(df_risk=None, df_trend=None):
     with panel(6, "Sumber dan pembaruan data", "Dari mana data berasal dan kapan terakhir diperbarui."):
         etl_ts = load_etl_time()
         text_table(pd.DataFrame([
-            {"Sumber": "Daily Port Activity Data and Trade Estimates (Kaggle)", "Dipakai untuk": "Baseline aktivitas pelabuhan",
+            {"Sumber": "Daily Port Activity Data and Trade Estimates (Kaggle)", "Dipakai untuk": "Gambaran aktivitas pelabuhan di masa normal",
              "Cakupan": "s.d. 27/10/2024"},
             {"Sumber": "Strait of Hormuz 2026: The Great Decoupling (Kaggle)", "Dipakai untuk": "Biaya, risiko, dan aset per transit (skenario simulasi)",
              "Cakupan": "Mar-Mei 2026"},
@@ -2421,14 +2995,13 @@ def page_governance(df_risk, df_trend, df_detail=None):
     active = int((rec["Status"] == "Aktif").sum())
 
     kpi_row([
-        ("Objek terverifikasi", f"{active}/{len(rec)}", "Tabel dan materialized view aktif", ""),
-        ("Baris sumber (stg transit)", "-" if not prof else f"{prof['total']:,.0f}", "stg_transit_risk_raw", "cool"),
-        ("Baris ditolak (stg_rejected)", "-" if rejected is None else f"{rejected:,}", "Gagal validasi ETL", "warm"),
-    ])
-    if prof and prof["total"] > 0:
-        strip([("Kelengkapan tujuan", f"{100 - prof['tujuan_tidak_jelas'] / prof['total'] * 100:.1f}%")])
+        ("Tabel data yang aktif", f"{active}/{len(rec)}", "Tabel dan ringkasan data siap pakai", ""),
+        ("Jumlah data mentah", "-" if not prof else f"{prof['total']:,.0f}", "Baris dari file sumber (CSV)", "cool"),
+        ("Data yang ditolak", "-" if rejected is None else f"{rejected:,}", "Tidak lolos pemeriksaan kualitas", "warm"),
+    ], pills=([("Kelengkapan tujuan", f"{100 - prof['tujuan_tidak_jelas'] / prof['total'] * 100:.1f}%")]
+              if prof and prof["total"] > 0 else None), pills_label="Lihat rincian kelengkapan tujuan")
 
-    with panel(1, "Kualitas data sumber (kondisi before)", "Hasil profiling langsung pada staging."):
+    with panel(1, "Kualitas data sumber", "Hasil pemeriksaan langsung pada data mentah sebelum dibersihkan."):
         if not prof:
             st.info("stg.stg_transit_risk_raw tidak terbaca. Pastikan tabel staging terisi.")
         else:
@@ -2442,7 +3015,7 @@ def page_governance(df_risk, df_trend, df_detail=None):
             v = int(prof["tujuan_tidak_jelas"])
             rows.append({"Indikator": "Tujuan tidak teridentifikasi",
                          "Hasil": f"{v:,} dari {n:,.0f} baris ({v / n * 100:.1f}%)",
-                         "Status": "Perlu perhatian (keterbatasan sumber)" if v else "Lulus"})
+                         "Status": "Lulus (keterbatasan data sumber)" if v else "Lulus"})
             table(pd.DataFrame(rows))
 
     with panel(2, "Validasi nilai: sumber vs mart", "Agregat staging dibandingkan dengan agregat mart yang dipakai dashboard."):
@@ -2470,7 +3043,6 @@ def page_governance(df_risk, df_trend, df_detail=None):
                 out.append({"Indikator": name, "Staging (sumber)": f"{a:,.0f}", "Mart (dashboard)": f"{b:,.0f}",
                             "Selisih": f"{b - a:,.0f}", "Status": "Cocok" if ok else "Selisih - telusuri"})
             table(pd.DataFrame(out))
-            st.caption("Selisih dapat muncul bila baris ditolak ke stg_rejected atau mart memakai filter skenario aktif.")
 
     with panel(3, "Kesegaran dan kelengkapan data", "Rentang tanggal dan jumlah hari yang terisi pada tiap sumber."):
         stamp = load_stamp()
@@ -2478,7 +3050,7 @@ def page_governance(df_risk, df_trend, df_detail=None):
             freshness_row("Transit risiko (mart risiko harian)", df_risk["transit_date"]),
             freshness_row("Lalu lintas Hormuz (API harian)", df_trend["transit_date"]),
         ]))
-        st.caption(f"Terakhir diambil dari database: {stamp:%d/%m/%Y %H:%M}. Baseline aktivitas pelabuhan berakhir 27/10/2024 "
+        st.caption(f"Terakhir diambil dari database: {stamp:%d/%m/%Y %H:%M}. Data aktivitas pelabuhan berakhir 27/10/2024 "
                    "(batas sumber). Kelengkapan = hari terisi dibagi rentang hari; data risiko tidak wajib terisi setiap hari.")
 
     with panel(4, "Rekonsiliasi baris antar-lapisan (stg, cln, dw, mart)", "Jumlah baris aktual pada setiap objek."):
@@ -2488,13 +3060,12 @@ def page_governance(df_risk, df_trend, df_detail=None):
         st.download_button("Unduh CSV rekonsiliasi layer", data=view.to_csv(index=False).encode("utf-8"),
                            file_name="bi_dw_001_layer_reconciliation.csv", mime="text/csv", key="dl_layer_rec")
 
-    section("Batasan implementasi")
-    st.markdown(
-        "- **Simulasi skenario:** dataset risiko Selat Hormuz adalah simulasi multivariat, dipakai sebagai proksi analisis, bukan transaksi aktual.\n"
-        "- **Estimasi AIS:** angka import dan export berasal dari estimasi PortWatch, bukan statistik bea cukai.\n"
-        "- **Periode tidak beririsan:** aktivitas pelabuhan s.d. 27/10/2024, data Hormuz mulai 2026. Keduanya tidak dibandingkan per tanggal dan tidak ada klaim sebab-akibat.\n"
-        "- **Tujuan tidak seragam:** sebagian catatan bertujuan Hidden atau Global Port, sehingga tidak dapat dipetakan ke pelabuhan."
-    )
+    lim = [("Simulasi skenario:", "dataset risiko Selat Hormuz adalah simulasi multivariat, dipakai sebagai proksi analisis, bukan transaksi aktual."),
+           ("Estimasi AIS:", "angka impor dan ekspor berasal dari estimasi PortWatch, bukan statistik bea cukai."),
+           ("Periode tidak beririsan:", "aktivitas pelabuhan berakhir 27/10/2024, sedangkan data Hormuz mulai 2026, sehingga keduanya belum bisa dibandingkan pada tanggal yang sama dan tidak ada klaim sebab-akibat."),
+           ("Tujuan tidak teridentifikasi:", "sebagian catatan bertujuan Hidden atau Global Port. Keduanya digabung karena sama-sama tidak diketahui tujuannya, sehingga tidak dapat dipetakan ke pelabuhan.")]
+    items = "".join(f"<li><b>{html.escape(a)}</b> {html.escape(b)}</li>" for a, b in lim)
+    st.markdown(f'<div class="ins"><div class="ins-h">Batasan Implementasi</div><ul class="lim">{items}</ul></div>', unsafe_allow_html=True)
     dictionary([
         {"Indikator": "Rekonsiliasi lapisan", "Rumus / aturan": "COUNT(*) aktual pada objek di schema stg, cln, dw, mart",
          "Sumber": "PostgreSQL (hormuz_dwh)"},
@@ -2507,17 +3078,20 @@ def page_governance(df_risk, df_trend, df_detail=None):
 
 
 PAGE_META = [
+    {"eyebrow": "Ringkasan", "title": "Beranda",
+     "desc": "Gambaran singkat risiko dan lalu lintas kapal di Selat Hormuz, dan petunjuk ke halaman yang Anda perlukan.",
+     "note": "Data risiko adalah skenario simulasi. Data lalu lintas berasal dari API publik."},
     {"eyebrow": "Risiko & biaya", "title": "Biaya & Risiko Transit",
      "desc": "Pantau biaya transit, penalti pengalihan rute, keterlambatan, dan aset berisiko di Selat Hormuz.",
      "note": "Data risiko adalah skenario simulasi, bukan transaksi aktual."},
     {"eyebrow": "Eksposur aset", "title": "Paparan Aset & Tujuan",
      "desc": "Peringkat aset berisiko menurut komoditas dan pelabuhan tujuan. Tujuan tersembunyi dipisahkan, tidak diperingkat.",
      "note": "Data risiko adalah skenario simulasi. Tujuan Hidden dan Global Port tidak dapat dipetakan ke pelabuhan."},
-    {"eyebrow": "Baseline pelabuhan", "title": "Aktivitas Pelabuhan",
-     "desc": "Aktivitas pelabuhan historis (PortWatch) sebagai baseline kondisi normal, bukan kondisi saat krisis.",
-     "note": "Import dan export adalah estimasi AIS, bukan data bea cukai. Periode tidak beririsan dengan data Hormuz 2026."},
+    {"eyebrow": "Data historis pelabuhan", "title": "Aktivitas Pelabuhan",
+     "desc": "Aktivitas pelabuhan di masa lalu (PortWatch) sebagai gambaran kondisi normal, bukan kondisi saat krisis.",
+     "note": "Impor dan ekspor adalah estimasi sinyal kapal (AIS), bukan data bea cukai. Periode data berbeda dengan data Hormuz 2026."},
     {"eyebrow": "Lalu lintas chokepoint", "title": "Lalu Lintas Selat Hormuz",
-     "desc": "Jumlah kapal melintas per hari dibandingkan baseline pra-krisis, untuk menemukan hari yang tidak biasa.",
+     "desc": "Jumlah kapal melintas per hari dibandingkan kondisi normal sebelum krisis, untuk menemukan hari yang tidak biasa.",
      "note": "Snapshot harian dari API. Kesamaan waktu dengan insiden bukan bukti sebab-akibat."},
     {"eyebrow": "Tata kelola", "title": "Tata Kelola & Kualitas Data",
      "desc": "Bukti Source, DWH, Dashboard: kualitas sumber, rekonsiliasi nilai, dan rekap baris antar-lapisan.",
@@ -2535,16 +3109,41 @@ def header(idx, badge_label, badge_value, updated=""):
         <div class="hdr">
           {logo(52)}
           <div>
-            <div class="eyebrow">PT Bahari Nusantara &middot; BI-DW-001 &middot; {html.escape(m['eyebrow'])}</div>
+            <div class="eyebrow">PT Bahari Nusantara &middot; {html.escape(m['eyebrow'])}</div>
             <div class="ttl">{html.escape(m['title'])}</div>
             <div class="desc">{html.escape(m['desc'])}</div>
           </div>
           <div class="badge">{html.escape(badge_label)}<b>{html.escape(badge_value)}</b></div>
         </div>
-        <div class="hdr-note">{html.escape(m['note'])}</div>
         """),
         unsafe_allow_html=True,
     )
+
+
+
+GUIDE_STEPS = [
+    ("1. Pilih halaman", "Pakai menu di sisi kiri, atau tombol pada kartu halaman di Beranda ini."),
+    ("2. Baca ringkasannya dulu", "Setiap halaman dibuka dengan kartu besar berisi jawaban singkat, diikuti empat angka utama."),
+    ("3. Persempit dengan Filter", "Kotak Filter ada di atas halaman. Dibiarkan kosong berarti semua data. Tombol Atur ulang filter mengembalikan semuanya."),
+    ("4. Baca grafik dan tabelnya", "Tiap grafik punya keterangan Cara baca di bawah judulnya. Lihat tabel data untuk angka rinci dan unduh CSV."),
+    ("5. Lihat Temuan & rekomendasi", "Kartu di bagian bawah halaman merangkum hal yang perlu diperhatikan dalam kalimat singkat."),
+    ("6. Perlu bantuan atau data terbaru?", "Halaman Bantuan menjelaskan istilah. Tombol Muat ulang data di menu kiri membaca ulang database."),
+]
+
+if hasattr(st, "dialog"):
+    @st.dialog("Mulai dari sini", width="large")
+    def guide_dialog():
+        st.caption("Panduan singkat ini hanya muncul saat dashboard pertama kali dibuka. Buka lagi kapan saja lewat tombol "
+                   "Panduan mulai di menu samping.")
+        for t, d in GUIDE_STEPS:
+            st.markdown(f"**{t}**  \n{d}")
+        if st.button("Mengerti, tutup panduan", key="guide_close"):
+            st.rerun()
+else:
+    def guide_dialog():
+        with open_box("Mulai dari sini", "tbox"):
+            for t, d in GUIDE_STEPS:
+                st.markdown(f"**{t}**  \n{d}")
 
 
 def sidebar():
@@ -2563,14 +3162,8 @@ def sidebar():
             st.sidebar.markdown('<div class="sb-h">Lainnya</div>', unsafe_allow_html=True)
         if st.sidebar.button(name, key=f"nav_{i}"):
             st.session_state["nav"] = i
+            st.session_state["_scroll_top"] = True
             st.rerun()
-    st.sidebar.markdown(
-        '<div class="sb-h">Fokus pengguna</div>'
-        '<div class="role"><b>Direksi &amp; Manajemen Risiko</b><br>Paparan aset dan rute berisiko</div>'
-        '<div class="role o"><b>Komersial &amp; Operasi</b><br>Biaya rute, penalti, keterlambatan</div>'
-        '<div class="role a"><b>TI &amp; Data</b><br>Integritas stg &rarr; cln &rarr; dw &rarr; mart</div>',
-        unsafe_allow_html=True,
-    )
     st.sidebar.markdown('<div class="sb-h">Data</div>', unsafe_allow_html=True)
     etl_ts = load_etl_time()
     etl_line = f"ETL terakhir: {etl_ts:%d/%m/%Y %H:%M} ({ago_text(etl_ts)})" if etl_ts is not None else "ETL terakhir: tidak tercatat"
@@ -2584,12 +3177,68 @@ def sidebar():
     if st.sidebar.button("Muat ulang data", key="reload"):
         st.cache_data.clear()
         st.rerun()
-    st.sidebar.markdown('<div class="sb-upd">Membaca ulang database. Tidak menjalankan ETL.</div>', unsafe_allow_html=True)
+    st.sidebar.markdown('<div class="sb-upd">Muat ulang data hanya membaca ulang database. Tidak memproses ulang data.</div>', unsafe_allow_html=True)
+    with st.sidebar:
+        import streamlit.components.v1 as components
+        # Skrip disuntikkan ke dokumen induk (bukan dijalankan di iframe) supaya tetap hidup walau iframe dimuat ulang.
+        components.html(
+            """
+            <script>
+            (function() {
+                const win = window.parent || window;
+                const D = win.document;
+                const old = D.getElementById('fit-collapse-js');
+                if (old) { old.remove(); }
+                if (win.__fitCollapseTimer) { win.clearInterval(win.__fitCollapseTimer); }
+                const sc = D.createElement('script');
+                sc.id = 'fit-collapse-js';
+                sc.textContent = '(' + function() {
+                    function fit() {
+                        const brand = document.querySelector('[data-testid="stSidebar"] .brand');
+                        const wrap = document.querySelector('[data-testid="stSidebarCollapseButton"]')
+                                  || document.querySelector('[data-testid="stSidebarHeader"] > button[kind="headerNoPadding"]');
+                        if (!brand || !wrap) { return; }
+                        const icon = wrap.querySelector('svg') || wrap.querySelector('button') || wrap;
+                        const cs = getComputedStyle(brand);
+                        const bb = brand.getBoundingClientRect();
+                        const contentH = parseFloat(cs.height) || 64;
+                        const target = bb.top + (parseFloat(cs.paddingTop) || 0) + contentH / 2;
+                        const ir = icon.getBoundingClientRect();
+                        const delta = target - (ir.top + ir.height / 2);
+                        if (Math.abs(delta) > 0.5) {
+                            const cur = parseFloat(getComputedStyle(wrap).top) || 0;
+                            wrap.style.setProperty('top', (cur + delta) + 'px', 'important');
+                        }
+                    }
+                    window.__fitCollapseTimer = setInterval(fit, 250);
+                    window.addEventListener('resize', fit);
+                    fit();
+                } + ')();';
+                D.head.appendChild(sc);
+            })();
+            </script>
+            """,
+            height=0,
+        )
     return PAGES[cur]
 
 
 def video_background():
-    """Video latar area konten dari static/bg.mp4 atau bg.webm; dilewati bila tidak ada."""
+    """Latar area konten: foto static/bg.jpg (atau .png/.webp) diutamakan; bila tidak ada, video bg.mp4/bg.webm."""
+    for img in ("bg.jpg", "bg.jpeg", "bg.png", "bg.webp"):
+        if os.path.exists(os.path.join(_BASE_DIR, "static", img)):
+            st.markdown(
+                html_block(f"""<style>
+                html, body {{ background: linear-gradient(155deg, #e9f1fc 0%, #f5f8fc 38%, #fdf4ec 100%); }}
+                .stApp, [data-testid="stMain"], [data-testid="stMainBlockContainer"] {{ background: transparent !important; }}
+                [data-testid="stAppViewContainer"] {{ position: relative; z-index: 1; }}
+                .bgimg {{ position: fixed; inset: 0; z-index: -1; pointer-events: none;
+                    background: url("app/static/{img}") center / cover no-repeat; }}
+                .bgimg::after {{ content: ""; position: absolute; inset: 0; background: linear-gradient(155deg,
+                    rgba(233,241,252,.74) 0%, rgba(245,248,252,.70) 40%, rgba(253,244,236,.74) 100%); }}
+                </style><div class="bgimg"></div>"""),
+                unsafe_allow_html=True)
+            return
     for name, mime in (("bg.mp4", "video/mp4"), ("bg.webm", "video/webm")):
         if os.path.exists(os.path.join(_BASE_DIR, "static", name)):
             break
@@ -2603,16 +3252,83 @@ def video_background():
         .bgvid {{ position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }}
         .bgvid video {{ width: 100%; height: 100%; object-fit: cover; }}
         .bgvid::after {{ content: ""; position: absolute; inset: 0; background: linear-gradient(155deg,
-            rgba(233,241,252,.80) 0%, rgba(245,248,252,.72) 40%, rgba(253,244,236,.80) 100%); }}
+            rgba(233,241,252,.73) 0%, rgba(245,248,252,.69) 40%, rgba(253,244,236,.73) 100%); }}
         </style>
         <div class="bgvid"><video autoplay muted loop playsinline preload="auto" src="app/static/{name}" type="{mime}"></video></div>"""),
         unsafe_allow_html=True,
     )
 
 
+_ND_JS = """
+(function () {
+    var M = '\\u2063', BG = '#d6dce6', FG = '#4b5563';
+    var w = window, d = document;
+    d.documentElement.setAttribute('data-nd-js', '1');
+    if (w.__nodataObs) { try { w.__nodataObs.disconnect(); } catch (e) {} }
+    function rowOf(n) {
+        var e = n.parentElement;
+        return e ? e.closest('[role="option"], li, label') : null;
+    }
+    function mark() {
+        d.querySelectorAll('.opt-nodata').forEach(function (e) {
+            e.classList.remove('opt-nodata');
+            ['background-color', 'color', 'border', 'background-clip', 'box-sizing', 'border-radius'].forEach(function (p) { e.style.removeProperty(p); });
+        });
+        var tw = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
+            return n.nodeValue.indexOf(M) > -1 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; } });
+        var n;
+        while ((n = tw.nextNode())) {
+            var el = rowOf(n);
+            if (!el) { continue; }
+            el.classList.add('opt-nodata');
+            el.style.setProperty('background-color', BG, 'important');
+            el.style.setProperty('color', FG, 'important');
+            if (el.getAttribute('role') === 'option' || el.tagName === 'LI') {
+                el.style.setProperty('border', '4px solid transparent', 'important');
+                el.style.setProperty('background-clip', 'padding-box', 'important');
+                el.style.setProperty('box-sizing', 'border-box', 'important');
+                el.style.setProperty('border-radius', '13px', 'important');
+            }
+        }
+    }
+    var t = null;
+    w.__nodataObs = new MutationObserver(function () {
+        if (t) { return; }
+        t = setTimeout(function () { t = null; mark(); }, 30);
+    });
+    w.__nodataObs.observe(d.body, { childList: true, subtree: true, characterData: true });
+    mark();
+})();
+"""
+
+
+def _mark_nodata_options():
+    """Beri kelas 'opt-nodata' pada opsi filter bertanda NO_DATA agar barisnya tampil gelap (Streamlit tidak punya gaya per opsi).
+    Jalur 1: st.html dengan JavaScript (jalan di dokumen utama). Jalur 2: iframe components.html yang menyuntik skrip ke dokumen induk."""
+    box = st.container(key="ndjs") if NEW_API else st.container()
+    with box:
+        try:
+            st.html("<script>" + _ND_JS + "</script>", unsafe_allow_javascript=True)
+            return
+        except TypeError:
+            pass
+        import streamlit.components.v1 as components
+        components.html(
+            "<script>(function(){var win=window.parent||window;var D=win.document;"
+            "var old=D.getElementById('nodata-js');if(old){old.remove();}"
+            "var sc=D.createElement('script');sc.id='nodata-js';"
+            "sc.textContent=" + __import__("json").dumps(_ND_JS) + ";D.head.appendChild(sc);})();</script>",
+            height=0,
+        )
+
+
 def main():
-    st.markdown(CSS, unsafe_allow_html=True)
+    _PANEL_SEQ[0] = 0
+    st.sidebar.markdown(CSS, unsafe_allow_html=True)
+    st.sidebar.markdown("<style>" + "".join(f".st-key-homecard_{i} {{ --hc: {c}; --ht: {t}; --hi: {ic}; --hs: {sk}; }} .st-key-homecard_{i} button {{ background: {c} !important; }}" for i, _, _, c, t, ic, sk in HOME_CARDS) + "</style>",
+                unsafe_allow_html=True)
     video_background()
+    _mark_nodata_options()
     page = sidebar()
     idx = PAGES.index(page)
     try:
@@ -2632,25 +3348,29 @@ def main():
         return v.strftime("%d/%m/%Y") if pd.notna(v) else "-"
 
     badges = [
+        ("Data diperbarui", f"{load_stamp():%d/%m/%Y}"),
         ("Data transit s.d.", fmt_date(df_risk["transit_date"].max())),
         ("Data transit s.d.", fmt_date(df_risk["transit_date"].max())),
-        ("Baseline s.d.", "27/10/2024"),
+        ("Data pelabuhan s.d.", "27/10/2024"),
         ("Snapshot API s.d.", fmt_date(df_trend["transit_date"].max())),
         ("Sumber data", "PostgreSQL"),
         ("Dokumen", "BI-DW-001"),
     ]
+    PAGE_NOTE[0] = PAGE_META[idx]['note']
     header(idx, *badges[idx])
 
     try:
         if idx == 0:
-            page_risk(df_risk, df_dc, df_detail)
+            page_home(df_risk, df_trend, df_detail)
         elif idx == 1:
-            page_exposure(df_dc, df_detail)
+            page_risk(df_risk, df_dc, df_detail)
         elif idx == 2:
-            page_ports(df_map)
+            page_exposure(df_dc, df_detail)
         elif idx == 3:
-            page_traffic(df_trend, df_risk)
+            page_ports(df_map)
         elif idx == 4:
+            page_traffic(df_trend, df_risk)
+        elif idx == 5:
             page_governance(df_risk, df_trend, df_detail)
         else:
             page_help(df_risk, df_trend)
@@ -2660,5 +3380,23 @@ def main():
         if DEBUG:
             st.exception(e)
 
+    if st.session_state.pop("_scroll_top", False):
+        import streamlit.components.v1 as components
+
+        components.html(
+            """
+            <script>
+            (function() {
+                const win = window.parent || window;
+                win.scrollTo({ top: 0, left: 0, behavior: "instant" });
+                const targets = win.document.querySelectorAll(
+                    '[data-testid="stMain"], [data-testid="stMainBlockContainer"], section.main'
+                );
+                targets.forEach(el => { el.scrollTop = 0; });
+            })();
+            </script>
+            """,
+            height=0,
+        )
 
 main()

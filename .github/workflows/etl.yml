@@ -35,7 +35,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y postgresql-client
           python -m pip install --upgrade pip
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          pip install psycopg2-binary sqlalchemy pandas python-dotenv
+          pip install psycopg2-binary "psycopg[binary]" sqlalchemy pandas python-dotenv
 
       - name: Pre-ETL Database Backup
         env:

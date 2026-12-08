@@ -8,6 +8,9 @@ Koneksi database dari .env: DB_USER, DB_PASSWORD, DB_NAME, DB_HOST, DB_PORT, DB_
 import html
 import logging
 import os
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
 import numpy as np
@@ -16,6 +19,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import URL
 
 load_dotenv()
 
@@ -214,7 +218,7 @@ _LOADER_URI = _png_uri("logo_black.png")
 
 CSS = f"""
 <style>
-.stApp {{ background: linear-gradient(155deg, #e9f1fc 0%, #f5f8fc 38%, #fdf4ec 100%); background-attachment: fixed; }}
+.stApp {{ background: linear-gradient(155deg, #e9f1fc 0%, #f5f8fc 38%, #fdf4ec 100%); }}
 header[data-testid="stHeader"] {{ background: transparent; }}
 .block-container {{ padding-top: 3.6rem; padding-bottom: 3rem; max-width: 1380px; }}
 footer {{ visibility: hidden; }}
@@ -292,9 +296,7 @@ div[data-testid="stVerticalBlockBorderWrapper"] {{ background: rgba(255,255,255,
 .sec h2 {{ font-size: 1.12rem; font-weight: 700; margin: 0; color: {INK}; }}
 .sec p {{ font-size: .85rem; color: {MUTED}; margin: 3px 0 0 0; }}
 .kpi {{ position: relative; background: linear-gradient(135deg, #ffffff 0%, #eef4fc 100%); border: 1px solid rgba(14,61,126,.10);
-        border-radius: 18px; padding: 16px 18px; box-shadow: 0 6px 18px rgba(14,61,126,.08);
-        transition: transform .15s ease, box-shadow .15s ease; }}
-.kpi:hover {{ transform: translateY(-2px); box-shadow: 0 10px 24px rgba(14,61,126,.14); }}
+        border-radius: 18px; padding: 16px 18px; box-shadow: 0 6px 18px rgba(14,61,126,.08); }}
 .kpi.warm {{ background: linear-gradient(135deg, #ffffff 0%, #fff0e6 100%); }}
 .kpi.cool {{ background: linear-gradient(135deg, #ffffff 0%, #e8f1fe 100%); }}
 .kpi.good {{ background: linear-gradient(135deg, #ffffff 0%, #e4f8f2 100%); }}
@@ -394,13 +396,13 @@ div[data-testid="stExpander"] summary p::before {{ content: ""; display: inline-
 /* ---------- Halaman pemuatan ---------- */
 @keyframes ldFade {{ to {{ opacity: 1; }} }}
 @keyframes ldPulse {{ 0%, 100% {{ transform: scale(.92); }} 50% {{ transform: scale(1.07); }} }}
-.stApp[data-test-script-state="running"]::before, .stApp[data-test-script-state="initial"]::before {{
+.stApp[data-test-script-state="initial"]::before {{
     content: ""; position: fixed; inset: 0; z-index: 999990; pointer-events: none; opacity: 0;
-    background: rgba(247,250,254,.90); backdrop-filter: blur(3px); animation: ldFade .25s ease .7s forwards; }}
-.stApp[data-test-script-state="running"]::after, .stApp[data-test-script-state="initial"]::after {{
+    background: rgba(247,250,254,.90); backdrop-filter: blur(3px); animation: ldFade .25s ease .2s forwards; }}
+.stApp[data-test-script-state="initial"]::after {{
     content: ""; position: fixed; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; z-index: 999991;
     pointer-events: none; opacity: 0; background: url("{_LOADER_URI}") center / contain no-repeat;
-    animation: ldFade .25s ease .7s forwards, ldPulse 1.4s ease-in-out .95s infinite; }}
+    animation: ldFade .25s ease .2s forwards, ldPulse 1.4s ease-in-out .45s infinite; }}
 
 /* ---------- Keterbacaan: kartu solid, ukuran fleksibel, jarak konsisten ---------- */
 .block-container {{ padding-left: clamp(.8rem, 2.2vw, 3rem); padding-right: clamp(.8rem, 2.2vw, 3rem); }}
@@ -603,7 +605,6 @@ div[data-testid="stExpander"]:has(.fscope) {{ background: url("data:image/svg+xm
 .kpi.kpi .sub {{ margin-top: 8px; color: #5f6b7a; font-size: .78rem; line-height: 1.35; }}
 .kpi.kpi .ico {{ z-index: 1; background: #ffffff; box-shadow: 0 0 0 6px var(--tl), 0 10px 20px -8px var(--tg); }}
 .kpi.kpi .ico svg {{ stroke: var(--t); }}
-.kpi.kpi:hover {{ transform: translateY(-3px); box-shadow: 0 1px 2px rgba(14,61,126,.06), 0 20px 34px -16px var(--tg); }}
 
 /* ikon hanya di expander Filter; expander tabel data dan Kamus tanpa ikon */
 div[data-testid="stExpander"]:not(:has(.fscope)) summary p::before {{ display: none !important; }}
@@ -800,16 +801,80 @@ def get_engine():
     dbname = os.getenv("DB_NAME", "hormuz_dwh")
     host = os.getenv("DB_HOST", "localhost")
     port = os.getenv("DB_PORT", "5433")
+    # URL.create meng-encode karakter khusus di password (@ # / : dll.); f-string biasa akan merusak URL koneksi
+    url = URL.create("postgresql+psycopg2", username=user, password=password, host=host, port=int(port), database=dbname)
     return create_engine(
-        f"postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}",
+        url,
         pool_pre_ping=True,
         # DB_SSLMODE=require untuk database hosting
         connect_args={"sslmode": os.getenv("DB_SSLMODE", "prefer")},
     )
 
 
+# Data hanya berubah setelah ETL (biasanya harian), jadi cache dipertahankan 1 jam. Tombol "Muat ulang data" tetap memaksa baca ulang.
+CACHE_TTL = 3600
+
+# Query statis yang dibutuhkan setiap kali dashboard dibuka
+Q_CORE = [
+    "SELECT * FROM mart.mv_hormuz_daily_risk_summary",
+    "SELECT * FROM mart.mv_hormuz_destination_commodity_risk",
+    "SELECT * FROM mart.mv_hormuz_daily_transit_trend",
+    "SELECT * FROM mart.mv_hormuz_mapped_ports_summary",
+]
+Q_DETAIL = "SELECT * FROM mart.mv_hormuz_risk_detail"
+Q_PORTS_ALL = "SELECT * FROM mart.mv_port_activity_monthly WHERE year_num = ANY(ARRAY[2019,2020,2021,2022,2023,2024])"
+Q_ETL_TIME = "SELECT (now()::timestamp - MAX(logged_at)) AS umur FROM stg.etl_log WHERE status = 'OK'"
+Q_ETL_FAIL = (
+    "SELECT (now()::timestamp - MAX(logged_at)) AS umur FROM stg.etl_log "
+    "WHERE status = 'FAILED' AND logged_at > COALESCE((SELECT MAX(logged_at) FROM stg.etl_log WHERE status = 'OK'), TIMESTAMP 'epoch')"
+)
+
+_PREFETCH = {}            # query -> DataFrame hasil unduhan paralel, dipakai sekali oleh read_sql
+_PREFETCH_LOCK = threading.Lock()
+_PREFETCH_AT = [0.0]
+
+
 def read_sql(query, params=None):
-    return pd.read_sql(text(query), get_engine(), params=params)
+    if params is None:
+        with _PREFETCH_LOCK:
+            hit = _PREFETCH.pop(query, None)
+        if hit is not None:
+            return hit
+    t0 = time.perf_counter()
+    df = pd.read_sql(text(query), get_engine(), params=params)
+    dt = time.perf_counter() - t0
+    if dt > 1.0:
+        log.info("Query lambat (%.1f dtk): %s", dt, " ".join(query.split())[:100])
+    return df
+
+
+def prefetch_cold():
+    """Hanya prefetch 4 ringkasan inti agar Beranda langsung tampil cepat."""
+    now = time.time()
+    with _PREFETCH_LOCK:
+        if now - _PREFETCH_AT[0] < CACHE_TTL:
+            return
+        _PREFETCH_AT[0] = now
+    queries = [*Q_CORE, Q_ETL_TIME, Q_ETL_FAIL]
+    try:
+        engine = get_engine()
+    except Exception:
+        return
+
+    def one(q):
+        try:
+            return q, pd.read_sql(text(q), engine)
+        except Exception:
+            return q, None
+
+    try:
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            for q, df in ex.map(one, queries):
+                if df is not None:
+                    with _PREFETCH_LOCK:
+                        _PREFETCH[q] = df
+    except Exception:
+        log.warning("Prefetch paralel gagal; memakai query berurutan", exc_info=True)
 
 
 def to_bool(v):
@@ -893,26 +958,26 @@ def prep_trend(df):
     return df.sort_values("transit_date").reset_index(drop=True)
 
 
-@st.cache_data(ttl=300, show_spinner="Memuat data...")
+@st.cache_data(ttl=CACHE_TTL, show_spinner="Memuat data...")
 def load_core():
-    risk = prep_risk(read_sql("SELECT * FROM mart.mv_hormuz_daily_risk_summary"))
-    dc = prep_dc(read_sql("SELECT * FROM mart.mv_hormuz_destination_commodity_risk"))
-    trend = prep_trend(read_sql("SELECT * FROM mart.mv_hormuz_daily_transit_trend"))
-    mapped = num_cols(read_sql("SELECT * FROM mart.mv_hormuz_mapped_ports_summary"), MAP_NUM)
+    risk = prep_risk(read_sql(Q_CORE[0]))
+    dc = prep_dc(read_sql(Q_CORE[1]))
+    trend = prep_trend(read_sql(Q_CORE[2]))
+    mapped = num_cols(read_sql(Q_CORE[3]), MAP_NUM)
     return risk, dc, trend, mapped
 
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=CACHE_TTL)
 def load_stamp():
     """Waktu dashboard terakhir membaca database."""
     return pd.Timestamp.now()
 
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=CACHE_TTL)
 def load_etl_time():
     """Waktu ETL terakhir dari stg.etl_log (None bila belum ada log)."""
     try:
-        r = read_sql("SELECT (now()::timestamp - MAX(logged_at)) AS umur FROM stg.etl_log WHERE status = 'OK'")
+        r = read_sql(Q_ETL_TIME)
         umur = r.iloc[0]["umur"]
         if pd.isna(umur):
             return None
@@ -922,14 +987,11 @@ def load_etl_time():
         return None
 
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=CACHE_TTL)
 def load_etl_failure():
     """Waktu kegagalan ETL bila ada catatan FAILED yang lebih baru dari catatan OK terakhir; selain itu None."""
     try:
-        r = read_sql(
-            "SELECT (now()::timestamp - MAX(logged_at)) AS umur FROM stg.etl_log "
-            "WHERE status = 'FAILED' AND logged_at > COALESCE((SELECT MAX(logged_at) FROM stg.etl_log WHERE status = 'OK'), TIMESTAMP 'epoch')"
-        )
+        r = read_sql(Q_ETL_FAIL)
         umur = r.iloc[0]["umur"]
         if pd.isna(umur):
             return None
@@ -953,11 +1015,11 @@ def ago_text(ts):
     return f"{days} hari {hours} jam lalu" if hours else f"{days} hari lalu"
 
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=CACHE_TTL)
 def load_risk_detail():
     """None bila mart belum dibuat."""
     try:
-        df = prep_risk(read_sql("SELECT * FROM mart.mv_hormuz_risk_detail"))
+        df = prep_risk(read_sql(Q_DETAIL))
     except Exception:
         log.warning("mart.mv_hormuz_risk_detail tidak terbaca; memakai mart ringkasan", exc_info=True)
         return None
@@ -965,14 +1027,17 @@ def load_risk_detail():
     return df if needed.issubset(df.columns) and not df.empty else None
 
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=CACHE_TTL)
 def load_monthly_ports(years):
     if not years:
         return pd.DataFrame()
-    df = read_sql(
-        "SELECT * FROM mart.mv_port_activity_monthly WHERE year_num = ANY(:ys)",
-        params={"ys": [int(y) for y in years]},
-    )
+    if set(int(y) for y in years) == {2019, 2020, 2021, 2022, 2023, 2024}:
+        df = read_sql(Q_PORTS_ALL)
+    else:
+        df = read_sql(
+            "SELECT * FROM mart.mv_port_activity_monthly WHERE year_num = ANY(:ys)",
+            params={"ys": [int(y) for y in years]},
+        )
     df = num_cols(df, PORT_NUM)
     df["year_num"] = pd.to_numeric(df["year_num"], errors="coerce").astype(int)
     df["month_num"] = pd.to_numeric(df["month_num"], errors="coerce").astype(int)
@@ -1002,39 +1067,46 @@ LAYER_TARGETS = [
 ]
 
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=CACHE_TTL)
 def load_layer_reconciliation():
-    rows = []
     with get_engine().connect() as conn:
-        for schema_name, rel_name, desc in LAYER_TARGETS:
-            exists = conn.execute(
-                text(
-                    """
-                    SELECT EXISTS (
-                      SELECT 1 FROM pg_catalog.pg_class c
-                      JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-                      WHERE n.nspname = :s AND c.relname = :r AND c.relkind IN ('r','p','v','m')
-                    )
-                    """
-                ),
-                {"s": schema_name, "r": rel_name},
-            ).scalar()
-            cnt = None
-            if exists:
-                cnt = int(conn.execute(text(f'SELECT COUNT(*) FROM "{schema_name}"."{rel_name}"')).scalar() or 0)
-            rows.append(
-                {
-                    "Layer": schema_name,
-                    "Objek": rel_name,
-                    "Keterangan": desc,
-                    "Jumlah baris": cnt,
-                    "Status": "Aktif" if exists else "Tidak ditemukan",
-                }
+        meta = conn.execute(
+            text(
+                """
+                SELECT n.nspname AS s, c.relname AS r
+                FROM pg_catalog.pg_class c
+                JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname IN ('stg','cln','dw','mart') AND c.relkind IN ('r','p','v','m')
+                """
             )
+        ).fetchall()
+        existing = {(row.s, row.r) for row in meta}
+        active_targets = [(s, r) for s, r, _ in LAYER_TARGETS if (s, r) in existing]
+        counts = {}
+        if active_targets:
+            union_sql = " UNION ALL ".join(
+                f"SELECT '{s}' AS s, '{r}' AS r, COUNT(*) AS n FROM \"{s}\".\"{r}\""
+                for s, r in active_targets
+            )
+            for row in conn.execute(text(union_sql)).fetchall():
+                counts[(row.s, row.r)] = int(row.n or 0)
+
+    rows = []
+    for schema_name, rel_name, desc in LAYER_TARGETS:
+        ok = (schema_name, rel_name) in existing
+        rows.append(
+            {
+                "Layer": schema_name,
+                "Objek": rel_name,
+                "Keterangan": desc,
+                "Jumlah baris": counts.get((schema_name, rel_name)) if ok else None,
+                "Status": "Aktif" if ok else "Tidak ditemukan",
+            }
+        )
     return pd.DataFrame(rows)
 
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=CACHE_TTL)
 def load_stg_profile():
     """Profil kualitas data staging; None bila tabel tidak ada."""
     q = """
@@ -1059,7 +1131,7 @@ def load_stg_profile():
         return None
 
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=CACHE_TTL)
 def load_rejected_count():
     try:
         return int(read_sql("SELECT COUNT(*) AS n FROM stg.stg_rejected").iloc[0]["n"])
@@ -1893,23 +1965,36 @@ def pick_range(col, label, series, key, tag=None, name=None):
     return cur
 
 
-def filter_frame(df, drange, statuses, reroute, comms=None, dests=None):
+@st.cache_data(ttl=CACHE_TTL, show_spinner=False)
+def _filter_cached(df, drange, statuses_t, reroute, comms_t, dests_t):
     f = df
     if drange and "transit_date" in f.columns:
         f = f[(f["transit_date"].dt.date >= drange[0]) & (f["transit_date"].dt.date <= drange[1])]
-    if statuses and "transit_status_group" in f.columns:
-        f = f[f["transit_status_group"].isin(statuses)]
+    if statuses_t and "transit_status_group" in f.columns:
+        f = f[f["transit_status_group"].isin(statuses_t)]
     if reroute == "Dialihkan" and "is_rerouted" in f.columns:
         f = f[f["is_rerouted"]]
     elif reroute == "Tidak dialihkan" and "is_rerouted" in f.columns:
         f = f[~f["is_rerouted"]]
-    if comms and "commodity_clean" in f.columns:
-        f = f[f["commodity_clean"].isin(comms)]
-    if dests and "destination_clean" in f.columns:
-        f = f[f["destination_clean"].isin(dests)]
+    if comms_t and "commodity_clean" in f.columns:
+        f = f[f["commodity_clean"].isin(comms_t)]
+    if dests_t and "destination_clean" in f.columns:
+        f = f[f["destination_clean"].isin(dests_t)]
     return f
 
 
+def filter_frame(df, drange, statuses, reroute, comms=None, dests=None):
+    return _filter_cached(
+        df,
+        tuple(drange) if drange else None,
+        tuple(statuses) if statuses else (),
+        reroute,
+        tuple(comms) if comms else (),
+        tuple(dests) if dests else (),
+    )
+
+
+@st.cache_data(ttl=CACHE_TTL, show_spinner=False)
 def dc_from_detail(df):
     """Tabel tujuan x komoditas dari mart detail."""
     d = df.assign(rerouted_transits=np.where(df["is_rerouted"], df["total_transits"], 0.0))
@@ -1917,7 +2002,6 @@ def dc_from_detail(df):
             "total_reroute_penalty_usd", "total_asset_at_risk_usd"]
     g = d.groupby(["commodity_clean", "destination_clean", "transit_status_group"], as_index=False)[cols].sum()
     return prep_dc(g)
-
 
 def filter_dc(df, statuses, comms, dests, reroute):
     f = df
@@ -3178,6 +3262,7 @@ def sidebar():
         unsafe_allow_html=True,
     )
     if st.sidebar.button("Muat ulang data", key="reload"):
+        _PREFETCH_AT[0] = 0.0
         st.cache_data.clear()
         st.rerun()
     st.sidebar.markdown('<div class="sb-upd">Muat ulang data hanya membaca ulang database. Tidak memproses ulang data.</div>', unsafe_allow_html=True)
@@ -3213,8 +3298,9 @@ def sidebar():
                             wrap.style.setProperty('top', (cur + delta) + 'px', 'important');
                         }
                     }
-                    window.__fitCollapseTimer = setInterval(fit, 250);
+                    window.__fitCollapseTimer = setInterval(fit, 2000);
                     window.addEventListener('resize', fit);
+                    setTimeout(fit, 100);
                     fit();
                 } + ')();';
                 D.head.appendChild(sc);
@@ -3295,11 +3381,11 @@ _ND_JS = """
         }
     }
     var t = null;
-    w.__nodataObs = new MutationObserver(function () {
-        if (t) { return; }
-        t = setTimeout(function () { t = null; mark(); }, 30);
+    w.__nodataObs = new MutationObserver(function (muts) {
+        if (t || !d.querySelector('[role="listbox"]')) { return; }
+        t = setTimeout(function () { t = null; mark(); }, 60);
     });
-    w.__nodataObs.observe(d.body, { childList: true, subtree: true, characterData: true });
+    w.__nodataObs.observe(d.body, { childList: true, subtree: true });
     mark();
 })();
 """
@@ -3332,6 +3418,9 @@ def main():
                 unsafe_allow_html=True)
     video_background()
     _mark_nodata_options()
+    if "_booted" not in st.session_state:
+        prefetch_cold()
+        st.session_state["_booted"] = True
     page = sidebar()
     idx = PAGES.index(page)
     try:
@@ -3346,6 +3435,8 @@ def main():
             st.exception(e)
         return
     df_detail = load_risk_detail()
+    with _PREFETCH_LOCK:
+        _PREFETCH.clear()   # buang sisa unduhan yang tidak terpakai (mis. cache sudah hangat)
 
     def fmt_date(v):
         return v.strftime("%d/%m/%Y") if pd.notna(v) else "-"

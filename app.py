@@ -396,13 +396,15 @@ div[data-testid="stExpander"] summary p::before {{ content: ""; display: inline-
 /* ---------- Halaman pemuatan ---------- */
 @keyframes ldFade {{ to {{ opacity: 1; }} }}
 @keyframes ldPulse {{ 0%, 100% {{ transform: scale(.92); }} 50% {{ transform: scale(1.07); }} }}
-.stApp[data-test-script-state="initial"]::before {{
+.stApp[data-test-script-state="initial"]::before,
+.stApp[data-test-script-state="running"]::before {{
     content: ""; position: fixed; inset: 0; z-index: 999990; pointer-events: none; opacity: 0;
-    background: rgba(247,250,254,.90); backdrop-filter: blur(3px); animation: ldFade .25s ease .2s forwards; }}
-.stApp[data-test-script-state="initial"]::after {{
+    background: rgba(247,250,254,.90); backdrop-filter: blur(3px); animation: ldFade .2s ease .15s forwards; }}
+.stApp[data-test-script-state="initial"]::after,
+.stApp[data-test-script-state="running"]::after {{
     content: ""; position: fixed; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; z-index: 999991;
     pointer-events: none; opacity: 0; background: url("{_LOADER_URI}") center / contain no-repeat;
-    animation: ldFade .25s ease .2s forwards, ldPulse 1.4s ease-in-out .45s infinite; }}
+    animation: ldFade .2s ease .15s forwards, ldPulse 1.4s ease-in-out .35s infinite; }}
 
 /* ---------- Keterbacaan: kartu solid, ukuran fleksibel, jarak konsisten ---------- */
 .block-container {{ padding-left: clamp(.8rem, 2.2vw, 3rem); padding-right: clamp(.8rem, 2.2vw, 3rem); }}
@@ -3414,6 +3416,14 @@ def _mark_nodata_options():
 def main():
     _PANEL_SEQ[0] = 0
     st.sidebar.markdown(CSS, unsafe_allow_html=True)
+    if st.session_state.get("_first_load_done"):
+        st.sidebar.markdown(
+            "<style>.stApp[data-test-script-state='running']::before, "
+            ".stApp[data-test-script-state='running']::after { display: none !important; }</style>",
+            unsafe_allow_html=True,
+        )
+    else:
+        st.session_state["_first_load_done"] = True
     st.sidebar.markdown("<style>" + "".join(f".st-key-homecard_{i} {{ --hc: {c}; --ht: {t}; --hi: {ic}; --hs: {sk}; }} .st-key-homecard_{i} button {{ background: {c} !important; }}" for i, _, _, c, t, ic, sk in HOME_CARDS) + "</style>",
                 unsafe_allow_html=True)
     video_background()

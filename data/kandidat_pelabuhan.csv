@@ -1,0 +1,51 @@
+portid,portname,ISO3,portcalls
+port1201,Singapore,SGP,85623
+port1188,Shanghai,CHN,52947
+port1065,Busan,KOR,38268
+port824,Ningbo,CHN,33036
+port786,Nagoya Aichi,JPN,27376
+port432,Gwangyang (Kwangyang),KOR,27195
+port1417,Yokohama,JPN,25076
+port752,Mizushima,JPN,23957
+port239,Chiba,JPN,23103
+port1069,Qingdao,CHN,20556
+port1297,Tianjin Xin Gang,CHN,19701
+port514,Tanjung Priok,IDN,19172
+port744,Jebel Ali,ARE,16474
+port494,Incheon,KOR,15524
+port1338,Ulsan,KOR,15161
+port776,Mumbai-Jawaharlal Nehru (Nhava Sheva),IND,15135
+port1237,Tanjung Perak,IDN,12971
+port420,Gresik,IDN,10557
+port518,Jeddah,SAU,7339
+port362,Al Fujayrah,ARE,7108
+port777,Mundra,IND,7055
+port1182,Serangoon Harbor,SGP,6948
+port102,Balikpapan,IDN,6338
+port2025,Khalifa Port,ARE,5497
+port1341,Umm Qasr,IRQ,5365
+port988,Port of Sohar,OMN,4736
+port24,Jubail,SAU,4028
+port1090,Ras Laffan,QAT,3789
+port306,Dubai,ARE,3656
+port1367,Visakhapatnam,IND,3623
+port540,Deendayal (Kandla),IND,3466
+port275,Dammam,SAU,3425
+port746,Salalah,OMN,3225
+port1203,Sitrah,BHR,3039
+port570,King Fahd Port,SAU,2792
+port2067,Shuaiba,KWT,2728
+port2026,Hamad Port,QAT,2372
+port106,Bandar Shahid Rajaee,IRN,1988
+port1342,Doha-Umm Said,QAT,1965
+port43,Amirabad Port,IRN,1226
+port25,Shuwaikh,KWT,1061
+port58,Anzali,IRN,1047
+port743,Mina Al Ahmadi,KWT,997
+port108,Bandar Khomeini,IRN,916
+port984,Duqm,OMN,781
+port1068,Qalhat LNG Terminal,OMN,315
+port2060,Mina Salman,BHR,176
+port1117,Al Ruwais,QAT,87
+port20,Al Basrah,IRQ,15
+port2012,Khalifa Bin Salman,BHR,0

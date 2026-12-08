@@ -1,0 +1,9 @@
+destination_raw,destination_clean,destination_type,portid
+Singapore,Singapore,Port,port1201
+Rotterdam,Rotterdam,Port,port1114
+Ningbo,Ningbo,Port,port824
+Mumbai,Mumbai,Port,port776
+Houston,Houston,Port,port481
+Hidden/Private,Hidden,Hidden,
+Hidden,Hidden,Hidden,
+Global Port,Global Port,Aggregate,

@@ -9,3 +9,4 @@ __pycache__/
 venv/
 .streamlit/secrets.toml
 .env
+data/Daily_Port_Activity_Data_and_Trade_Estimates.csv

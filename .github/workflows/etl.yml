@@ -1,0 +1,61 @@
+name: Scheduled Hormuz ETL Pipeline
+
+on:
+  schedule:
+    # Jam 06:00 WITA setiap hari (22:00 UTC)
+    - cron: '0 22 * * *'
+  workflow_dispatch:
+    inputs:
+      skip_api:
+        description: 'Lewati ekstraksi API (true/false)'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+
+jobs:
+  run-etl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies & pg_dump
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install psycopg2-binary sqlalchemy pandas python-dotenv
+
+      - name: Pre-ETL Database Backup
+        env:
+          DB_URL: ${{ secrets.DB_URL }}
+        run: |
+          mkdir -p backups
+          TIMESTAMP=$(date -u +"%Y%m%d_%H%M%S")
+          pg_dump "$DB_URL" -Fc --no-owner --no-privileges -f "backups/hormuz_dwh_${TIMESTAMP}.dump"
+
+      - name: Upload Backup Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pre-etl-db-backup-${{ github.run_number }}
+          path: backups/*.dump
+          retention-days: 30
+
+      - name: Run ETL Pipeline
+        env:
+          PYTHONPATH: etl
+          DB_URL: ${{ secrets.DB_URL }}
+          SKIP_API: ${{ github.event.inputs.skip_api || 'false' }}
+        run: |
+          python etl/run_etl.py

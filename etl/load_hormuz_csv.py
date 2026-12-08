@@ -4,7 +4,8 @@ import uuid
 
 import pandas as pd
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
+from db import get_engine
 
 load_dotenv()
 
@@ -19,10 +20,7 @@ COLS = [
     "insurance_cost_usd", "naval_escort_status", "continent",
 ]
 
-engine = create_engine(
-    f"postgresql://{os.getenv('DB_USER')}:{os.getenv('DB_PASSWORD')}"
-    f"@{os.getenv('DB_HOST', 'localhost')}:{os.getenv('DB_PORT', '5433')}/{os.getenv('DB_NAME')}"
-)
+engine = get_engine()
 batch_id = uuid.uuid4().hex[:12]
 
 

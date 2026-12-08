@@ -6,7 +6,8 @@ import urllib.request
 import uuid
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
+from db import get_engine
 
 load_dotenv()
 
@@ -14,13 +15,7 @@ URL = "https://straits.live/api/v1/transits?history=1&limit=365"
 STAGE = "extract_hormuz_api"
 LIST_KEYS = ("history", "series", "data", "items", "transits")
 
-user = os.getenv("DB_USER", "postgres")
-password = os.getenv("DB_PASSWORD", "")
-dbname = os.getenv("DB_NAME", "hormuz_dwh")
-host = os.getenv("DB_HOST", "localhost")
-port = os.getenv("DB_PORT", "5433")
-
-engine = create_engine(f"postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}")
+engine = get_engine()
 batch_id = uuid.uuid4().hex[:12]
 
 
@@ -39,8 +34,8 @@ def write_log(status, rows=None, message=None):
 def fetch():
     req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=30) as resp:
-        return resp.getcode(), json.loads(resp.read().decode("utf-8"))
-
+        raw_text = resp.read().decode("utf-8")
+        return resp.getcode(), raw_text, json.loads(raw_text)
 
 def daily_rows(payload):
     if isinstance(payload, list):
@@ -53,13 +48,30 @@ def daily_rows(payload):
     raise ValueError(f"Tidak menemukan list data harian pada response keys: {list(payload.keys())}")
 
 
-def load_staging(rows_list, http_status):
+def load_staging(rows_list, http_status, raw_text):
     records = [
         {"payload": json.dumps(item), "http_status": http_status, "batch_id": batch_id, "source_system": "straits_live_api"}
         for item in rows_list
     ]
     # Satu transaksi: bila gagal, isi staging sebelumnya tetap utuh.
     with engine.begin() as conn:
+        conn.execute(text("""
+            CREATE TABLE IF NOT EXISTS stg.raw_api_archive (
+                archive_id    BIGSERIAL PRIMARY KEY,
+                batch_id      TEXT NOT NULL,
+                extracted_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+                http_status   INT NOT NULL,
+                source_url    TEXT NOT NULL,
+                raw_payload   JSONB NOT NULL
+            );
+        """))
+        conn.execute(
+            text("""
+                INSERT INTO stg.raw_api_archive (batch_id, http_status, source_url, raw_payload)
+                VALUES (:b, :st, :url, CAST(:raw AS jsonb))
+            """),
+            {"b": batch_id, "st": http_status, "url": URL, "raw": raw_text},
+        )
         conn.execute(text("TRUNCATE TABLE stg.stg_hormuz_transits_raw"))
         conn.execute(
             text("""
@@ -73,11 +85,11 @@ def load_staging(rows_list, http_status):
 
 def main():
     try:
-        http_status, payload = fetch()
+        http_status, raw_text, payload = fetch()
         rows_list = daily_rows(payload)
         if not rows_list:
             raise ValueError("Response API tidak berisi baris data")
-        n = load_staging(rows_list, http_status)
+        n = load_staging(rows_list, http_status, raw_text)
         write_log("OK", n)
         print(f"batch: {batch_id} | http_status: {http_status} | baris API dimuat ke stg: {n}")
         return 0

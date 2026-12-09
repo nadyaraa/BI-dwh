@@ -6,13 +6,8 @@ from sqlalchemy import create_engine, text
 
 load_dotenv()
 
-user = os.getenv("DB_USER", "postgres")
-password = os.getenv("DB_PASSWORD", "")
-dbname = os.getenv("DB_NAME", "hormuz_dwh")
-host = os.getenv("DB_HOST", "localhost")
-port = os.getenv("DB_PORT", "5433")
-
-engine = create_engine(f"postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}")
+from etl.db import get_engine
+engine = get_engine()
 
 batch_id = uuid.uuid4().hex[:12]
 
@@ -42,6 +37,9 @@ with engine.begin() as conn:
 
 total_rows = 0
 for chunk in pd.read_csv(port_path, dtype=str, chunksize=50000):
+    chunk = chunk[chunk["year"].astype(str).str.strip().isin(["2023", "2024"])]
+    if chunk.empty:
+        continue
     chunk = chunk.fillna("")
     chunk["batch_id"] = batch_id
     chunk["source_system"] = "csv_daily_port_activity"

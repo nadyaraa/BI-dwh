@@ -64,3 +64,5 @@ GROUP BY
     dp.country,
     dp.iso3
 ORDER BY total_trade_volume DESC;
+REFRESH MATERIALIZED VIEW mart.mv_port_activity_monthly;
+REFRESH MATERIALIZED VIEW mart.mv_hormuz_mapped_ports_summary;

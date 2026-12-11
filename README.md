@@ -31,3 +31,75 @@ BI-dwh/
 ├── .env.example            # Template konfigurasi koneksi database (mode Read-Only)
 ├── .gitignore              # Pengecualian file kredensial (.env) dan cache lokal
 └── requirements.txt        # Daftar pustaka Python yang dibutuhkan
+
+🚀 Cara Menjalankan Dashboard Secara Lokal
+Terdapat dua opsi untuk menjalankan proyek ini setelah melakukan clone repositori.
+
+Opsi A: Jalankan Langsung dengan Database Cloud (Direkomendasikan / Cepat)
+Gunakan opsi ini untuk langsung membuka dashboard tanpa perlu mengulang proses pemuatan >1 juta baris data. Kredensial pada .env.example telah dikonfigurasi dengan hak akses Baca-Saja (Read-Only) ke database Neon.
+
+Clone repositori dan masuk ke direktori proyek:
+
+Bash
+git clone [https://github.com/](https://github.com/)<username-github-anda>/BI-dwh.git
+cd BI-dwh
+Buat dan aktifkan virtual environment (opsional namun disarankan):
+
+Bash
+# Windows (PowerShell)
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+# macOS / Linux
+python3 -m venv .venv
+source .venv/bin/activate
+Instal seluruh pustaka yang diperlukan:
+
+Bash
+pip install -r requirements.txt
+Siapkan konfigurasi lingkungan (.env):
+Salin berkas .env.example menjadi .env:
+
+Bash
+# Windows (PowerShell)
+Copy-Item .env.example .env
+
+# macOS / Linux
+cp .env.example .env
+Jalankan aplikasi dashboard:
+
+Bash
+streamlit run app.py
+Dashboard akan otomatis terbuka di peramban pada alamat http://localhost:8501.
+
+Opsi B: Reproduksi Pipeline ETL Penuh pada Database PostgreSQL Mandiri
+Gunakan opsi ini jika Anda ingin membangun ulang skema basis data dan memuat dataset dari awal menggunakan database PostgreSQL/Neon milik Anda sendiri:
+
+Siapkan database PostgreSQL kosong (versi 15 atau lebih baru).
+
+Salin .env.example menjadi .env, lalu ubah isinya menggunakan kredensial pemilik (owner) database Anda sendiri (DB_USER, DB_PASSWORD, DB_HOST, DB_PORT, DB_NAME).
+
+Eksekusi skrip DDL pada folder sql/ secara berurutan untuk membentuk skema stg, cln, dw, dan mart.
+
+Jalankan skrip pemuatan ETL pada folder etl/ untuk memproses berkas sumber di dalam direktori data/.
+
+Jalankan streamlit run app.py untuk menampilkan hasil pada dashboard.
+
+Catatan: Pemuatan ulang menggunakan Opsi B akan menghasilkan metrik historis pelabuhan yang identik dengan dokumen laporan (periode 2023–2024), sedangkan metrik pemantauan Selat Hormuz dari endpoint API eksternal bersifat dinamis mengikuti waktu eksekusi pipeline ETL.
+
+📊 Fitur Utama Dashboard
+Ringkasan Eksekutif & KPI Risiko: Memantau total transit, total biaya transit (USD), penalti pengalihan rute (reroute penalty), rata-rata keterlambatan (days delayed), serta nilai aset berisiko (asset value at risk).
+
+Analisis Rute, Komoditas & Pengawalan: Komparasi tingkat pengalihan rute berdasarkan pelabuhan tujuan, kelompok komoditas, status pengawalan angkatan laut, dan bendera kapal.
+
+Tren Aktivitas Pelabuhan Global: Visualisasi volume panggilan kapal (port calls) dan kapasitas impor/ekspor bulanan lintas pelabuhan dunia.
+
+Indikator Kesegaran Data & Bantuan: Dilengkapi penanda waktu pembaruan terakhir dari stg.etl_log serta glosarium definisi metrik untuk memudahkan pengguna operasional.
+
+🛠️ Teknologi yang Digunakan
+Bahasa & Pemrosesan Data: Python 3.11+, Pandas, SQLAlchemy, Psycopg2
+
+Basis Data: PostgreSQL (Neon Cloud Serverless)
+
+Visualisasi & Antarmuka: Streamlit, Plotly
+'@ | Set-Content -Path "README.md" -Encoding UTF8
